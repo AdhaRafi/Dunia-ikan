@@ -74,6 +74,9 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'auth' => [
                 'user' => $user,
+                'adminPanelUrl' => ($user?->isAdmin() || $request->user('admin')?->isAdmin())
+                    ? '/'.config('app.admin_path')
+                    : null,
             ],
             'turnstileSiteKey' => fn () => app(TurnstileVerifier::class)->isEnabled()
                 ? app(TurnstileVerifier::class)->siteKey()

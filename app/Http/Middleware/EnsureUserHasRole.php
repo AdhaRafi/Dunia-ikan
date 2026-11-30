@@ -20,6 +20,10 @@ class EnsureUserHasRole
         }
 
         if (! in_array($request->user()->role, $roles, true)) {
+            if ($roles === ['admin']) {
+                abort(404);
+            }
+
             abort(403, 'Akses tidak diizinkan untuk peran akun Anda.');
         }
 

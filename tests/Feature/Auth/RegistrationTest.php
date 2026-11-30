@@ -197,10 +197,11 @@ class RegistrationTest extends TestCase
             'seller_store_name' => 'Toko Ditolak',
         ]);
 
-        // Buyer cannot reach admin seller approval or legacy admin portal routes
-        $this->actingAs($applicant)
-            ->get('/admin-portal/users')
-            ->assertStatus(403);
+        $adminPath = '/'.config('app.admin_path');
+
+        // Default /admin and legacy /admin-portal paths return 404 so panel location stays hidden
+        $this->actingAs($applicant)->get('/admin')->assertNotFound();
+        $this->actingAs($applicant)->get('/admin-portal/users')->assertNotFound();
 
         // Admin approves first applicant via Filament UserResource table action
         $this->actingAs($admin, 'admin');
@@ -244,7 +245,7 @@ class RegistrationTest extends TestCase
 
         // Filament Users management page renders cleanly for admin
         $this->actingAs($admin, 'admin')
-            ->get('/admin/users')
+            ->get($adminPath.'/users')
             ->assertStatus(200);
     }
 
@@ -252,31 +253,29 @@ class RegistrationTest extends TestCase
     {
         $admin = User::factory()->create(['role' => 'admin']);
         $buyer = User::factory()->create(['role' => 'buyer', 'seller_status' => 'none']);
+        $adminPath = '/'.config('app.admin_path');
 
         $this->actingAs($admin)
             ->get('/dashboard')
-            ->assertRedirect(url('/admin'));
+            ->assertRedirect(url($adminPath));
 
         foreach ([
-            '/admin',
-            '/admin/transaction-reports',
-            '/admin/fish-guides',
-            '/admin/categories',
-            '/admin/products',
-            '/admin/stores',
-            '/admin/orders',
-            '/admin/users',
+            $adminPath,
+            $adminPath.'/transaction-reports',
+            $adminPath.'/fish-guides',
+            $adminPath.'/categories',
+            $adminPath.'/products',
+            $adminPath.'/stores',
+            $adminPath.'/orders',
+            $adminPath.'/users',
         ] as $filamentPath) {
             $this->actingAs($admin, 'admin')->get($filamentPath)->assertStatus(200);
         }
 
-        // Legacy /admin-portal paths redirect cleanly to unified Filament routes.
-        $this->actingAs($admin, 'admin')->get('/admin-portal')->assertRedirect('/admin');
-        $this->actingAs($admin, 'admin')->get('/admin-portal/categories')->assertRedirect('/admin/categories');
-        $this->actingAs($admin, 'admin')->get('/admin-portal/guides')->assertRedirect('/admin/fish-guides');
-        $this->actingAs($admin, 'admin')->get('/admin-portal/users')->assertRedirect('/admin/users');
-        $this->actingAs($admin, 'admin')->get('/admin-portal/transactions')->assertRedirect('/admin/orders');
-        $this->actingAs($admin, 'admin')->get('/admin-portal/reports')->assertRedirect('/admin/transaction-reports');
+        // Guessable default /admin and legacy /admin-portal paths return 404.
+        foreach (['/admin', '/admin/login', '/admin/users', '/admin-portal', '/admin-portal/reports'] as $hiddenPath) {
+            $this->actingAs($admin, 'admin')->get($hiddenPath)->assertNotFound();
+        }
 
         $this->actingAs($admin, 'admin');
 

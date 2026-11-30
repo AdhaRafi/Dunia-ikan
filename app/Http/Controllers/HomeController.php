@@ -95,7 +95,7 @@ class HomeController extends Controller
     {
         $user = $request->user();
         if ($user->isAdmin()) {
-            return Inertia::location(url('/admin'));
+            return Inertia::location(url('/'.config('app.admin_path')));
         }
         if ($user->isSeller()) {
             return $user->store

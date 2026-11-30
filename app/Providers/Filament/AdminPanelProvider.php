@@ -10,8 +10,8 @@ use App\Filament\Widgets\OrderActivityChart;
 use App\Filament\Widgets\PlatformStatsOverview;
 use App\Filament\Widgets\SalesTrendChart;
 use App\Filament\Widgets\TopTransactionsWidget;
+use App\Http\Middleware\AuthenticateAdminPanel;
 use Filament\Enums\ThemeMode;
-use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
@@ -36,7 +36,7 @@ class AdminPanelProvider extends PanelProvider
         return $panel
             ->default()
             ->id('admin')
-            ->path('admin')
+            ->path(config('app.admin_path'))
             ->authGuard('admin')
             ->login(AdminLogin::class)
             ->brandName('Dunia Ikan Admin')
@@ -93,7 +93,7 @@ class AdminPanelProvider extends PanelProvider
                 DispatchServingFilamentEvent::class,
             ])
             ->authMiddleware([
-                Authenticate::class,
+                AuthenticateAdminPanel::class,
             ]);
     }
 }

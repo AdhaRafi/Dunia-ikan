@@ -30,6 +30,8 @@ return [
 
     'demo_mode' => (bool) env('APP_DEMO_MODE', false),
 
+    'admin_path' => trim((string) env('ADMIN_PATH', 'kelola-dunia-ikan'), '/') ?: 'kelola-dunia-ikan',
+
     /*
     |--------------------------------------------------------------------------
     | Application Debug Mode

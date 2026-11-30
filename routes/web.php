@@ -154,23 +154,12 @@ Route::middleware(['auth', 'role:seller,admin'])->prefix('seller')->name('seller
 
 /*
 |--------------------------------------------------------------------------
-| Admin Routes (Unified into Filament /admin)
+| Admin Routes (Unified into Filament custom ADMIN_PATH)
 |--------------------------------------------------------------------------
 */
 Route::middleware(['auth:admin,web', 'role:admin'])->group(function () {
-    Route::get('/admin/transaction-reports/export', [AdminReportController::class, 'exportCsv'])
+    Route::get('/'.config('app.admin_path').'/transaction-reports/export', [AdminReportController::class, 'exportCsv'])
         ->name('filament.admin.reports.export');
-
-    // Redirect legacy /admin-portal paths cleanly into the single Filament panel.
-    Route::prefix('admin-portal')->name('admin.')->group(function () {
-        Route::redirect('/', '/admin')->name('dashboard');
-        Route::redirect('/categories', '/admin/categories')->name('categories.index');
-        Route::redirect('/guides', '/admin/fish-guides')->name('guides.index');
-        Route::redirect('/users', '/admin/users')->name('users.index');
-        Route::redirect('/transactions', '/admin/orders')->name('transactions.index');
-        Route::get('/reports', [AdminReportController::class, 'redirectToFilament'])->name('reports.index');
-        Route::get('/reports/export', [AdminReportController::class, 'exportCsv'])->name('reports.export');
-    });
 });
 
 require __DIR__.'/auth.php';

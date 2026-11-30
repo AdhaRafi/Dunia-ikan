@@ -20,26 +20,28 @@ class AdminReportTest extends TestCase
     {
         $buyer = User::factory()->create(['role' => 'buyer']);
         $seller = User::factory()->create(['role' => 'seller']);
+        $adminPath = '/'.config('app.admin_path');
 
-        $this->get('/admin/transaction-reports')->assertRedirect('/admin/login');
-        $this->get('/admin/transaction-reports/export')->assertRedirect();
-        $this->get('/admin-portal/reports')->assertRedirect();
+        // Default /admin and legacy /admin-portal URLs always return 404.
+        $this->get('/admin')->assertNotFound();
+        $this->get('/admin/transaction-reports')->assertNotFound();
+        $this->get('/admin-portal/reports')->assertNotFound();
 
-        $this->actingAs($buyer)->get('/admin/transaction-reports')->assertRedirect('/admin/login');
-        $this->actingAs($buyer)->get('/admin/transaction-reports/export')->assertForbidden();
-        $this->actingAs($buyer)->get('/admin-portal/reports')->assertForbidden();
-        $this->actingAs($buyer)->get('/admin-portal/reports/export')->assertForbidden();
+        $this->get($adminPath.'/transaction-reports')->assertRedirect($adminPath.'/login');
+        $this->get($adminPath.'/transaction-reports/export')->assertRedirect();
 
-        $this->actingAs($seller)->get('/admin/transaction-reports')->assertRedirect('/admin/login');
-        $this->actingAs($seller)->get('/admin/transaction-reports/export')->assertForbidden();
-        $this->actingAs($seller)->get('/admin-portal/reports')->assertForbidden();
-        $this->actingAs($seller)->get('/admin-portal/reports/export')->assertForbidden();
+        $this->actingAs($buyer)->get($adminPath.'/transaction-reports')->assertRedirect($adminPath.'/login');
+        $this->actingAs($buyer)->get($adminPath.'/transaction-reports/export')->assertNotFound();
+
+        $this->actingAs($seller)->get($adminPath.'/transaction-reports')->assertRedirect($adminPath.'/login');
+        $this->actingAs($seller)->get($adminPath.'/transaction-reports/export')->assertNotFound();
 
         $guestHtml = $this->get('/')->getContent();
         $this->assertIsString($guestHtml);
         $this->assertStringNotContainsString('admin.reports.index', $guestHtml);
         $this->assertStringNotContainsString('admin.reports.export', $guestHtml);
         $this->assertStringNotContainsString('filament.admin.reports.export', $guestHtml);
+        $this->assertStringNotContainsString(config('app.admin_path'), $guestHtml);
     }
 
     public function test_admin_can_view_reports_filtered_by_period_store_and_status(): void
@@ -71,8 +73,10 @@ class AdminReportTest extends TestCase
         $this->createOrderWithItem($buyer, $storeB, 'DI-RPT-002', '2026-11-12 14:00:00', 'processing', 'paid', 200000, 'Filter Canister');
         $this->createOrderWithItem($buyer, $storeA, 'DI-RPT-003', '2026-10-05 09:00:00', 'cancelled', 'unpaid', 90000, 'Cupang Halfmoon');
 
+        $adminPath = '/'.config('app.admin_path');
+
         $this->actingAs($admin, 'admin')
-            ->get('/admin/transaction-reports')
+            ->get($adminPath.'/transaction-reports')
             ->assertOk()
             ->assertSee('Laporan Transaksi')
             ->assertSee('DI-RPT-001')
@@ -82,11 +86,6 @@ class AdminReportTest extends TestCase
             ->assertSee('Rp 350.000')
             ->assertSee('Toko Koi Nusantara')
             ->assertSee('Aquascape Jaya');
-
-        // Legacy portal reports URL redirects into unified Filament report page with query string preserved.
-        $this->actingAs($admin, 'admin')
-            ->get('/admin-portal/reports?date_from=2026-11-01&date_to=2026-11-15')
-            ->assertRedirect('/admin/transaction-reports?date_from=2026-11-01&date_to=2026-11-15');
 
         $this->actingAs($admin, 'admin');
 
@@ -122,7 +121,7 @@ class AdminReportTest extends TestCase
         $this->createOrderWithItem($buyer, $store, 'DI-CSV-OCT', '2026-10-01 11:00:00', 'delivered', 'verified', 75000, 'Arwana Silver');
 
         $response = $this->actingAs($admin, 'admin')
-            ->get('/admin/transaction-reports/export?date_from=2026-11-01&date_to=2026-11-30');
+            ->get('/'.config('app.admin_path').'/transaction-reports/export?date_from=2026-11-01&date_to=2026-11-30');
 
         $response->assertOk();
         $this->assertStringContainsString('text/csv', (string) $response->headers->get('Content-Type'));

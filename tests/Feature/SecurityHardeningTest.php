@@ -269,7 +269,12 @@ class SecurityHardeningTest extends TestCase
         $home->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
         $home->assertHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
 
-        $adminLogin = $this->get('/admin/login');
+        $adminPath = '/'.config('app.admin_path');
+
+        $this->get('/admin')->assertNotFound()->assertHeader('X-Frame-Options', 'SAMEORIGIN');
+        $this->get('/admin/login')->assertNotFound();
+
+        $adminLogin = $this->get($adminPath.'/login');
         $adminLogin->assertStatus(200);
         $this->get(EndpointResolver::scriptPath())->assertStatus(200);
         $this->assertStringStartsWith(
@@ -281,8 +286,8 @@ class SecurityHardeningTest extends TestCase
         $adminLogin->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
         $adminLogin->assertHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
 
-        $adminRedirect = $this->get('/admin');
-        $adminRedirect->assertRedirect('/admin/login');
+        $adminRedirect = $this->get($adminPath);
+        $adminRedirect->assertRedirect($adminPath.'/login');
         $adminRedirect->assertHeader('X-Frame-Options', 'SAMEORIGIN');
 
         $sitemap = $this->get('/sitemap.xml');
@@ -309,9 +314,11 @@ class SecurityHardeningTest extends TestCase
         $this->assertSame($userCountBefore, User::count());
 
         $admin = User::where('role', 'admin')->firstOrFail();
+        $adminPath = '/'.config('app.admin_path');
+
         $this->actingAs($admin, 'admin')
             ->get('/admin-portal/guides')
-            ->assertRedirect('/admin/fish-guides');
+            ->assertNotFound();
 
         $this->actingAs($admin, 'admin');
         Livewire::test(ListFishGuides::class)
@@ -340,10 +347,10 @@ class SecurityHardeningTest extends TestCase
 
         $this->actingAs($admin, 'admin')
             ->get('/admin-portal/transactions')
-            ->assertRedirect('/admin/orders');
+            ->assertNotFound();
 
         $this->actingAs($admin, 'admin')
-            ->get('/admin/transaction-reports?status=cancelled')
+            ->get($adminPath.'/transaction-reports?status=cancelled')
             ->assertStatus(200);
 
         $this->actingAs($admin, 'admin');
@@ -702,6 +709,7 @@ class SecurityHardeningTest extends TestCase
 
     public function test_public_ziggy_routes_omit_admin_filament_webhook_and_storage_routes(): void
     {
+        $adminPath = config('app.admin_path');
         $guestHtml = $this->get('/')->assertStatus(200)->getContent();
 
         $this->assertStringContainsString('"products.index"', $guestHtml);
@@ -711,16 +719,25 @@ class SecurityHardeningTest extends TestCase
         $this->assertStringNotContainsString('"midtrans.notification"', $guestHtml);
         $this->assertStringNotContainsString('"storage.local', $guestHtml);
         $this->assertStringNotContainsString('"livewire.', $guestHtml);
+        $this->assertStringNotContainsString($adminPath, $guestHtml);
+
+        $buyer = User::where('role', 'buyer')->firstOrFail();
+        $buyerHtml = $this->actingAs($buyer)->get('/')->assertStatus(200)->getContent();
+        $this->assertStringNotContainsString($adminPath, $buyerHtml);
 
         $admin = User::where('role', 'admin')->firstOrFail();
-        $adminHtml = $this->actingAs($admin, 'admin')->get('/')->assertStatus(200)->getContent();
+        $adminResponse = $this->actingAs($admin, 'admin')->get('/')->assertStatus(200);
+        $adminHtml = $adminResponse->getContent();
 
-        $this->assertStringContainsString('"admin.dashboard"', $adminHtml);
+        $adminResponse->assertInertia(fn ($page) => $page
+            ->where('auth.adminPanelUrl', '/'.$adminPath)
+        );
         $this->assertStringNotContainsString('"filament.admin', $adminHtml);
         $this->assertStringNotContainsString('"midtrans.notification"', $adminHtml);
         $this->assertStringNotContainsString('"storage.local', $adminHtml);
 
-        $this->actingAs($admin, 'admin')->get('/admin-portal')->assertRedirect('/admin');
+        $this->actingAs($admin, 'admin')->get('/admin')->assertNotFound();
+        $this->actingAs($admin, 'admin')->get('/admin-portal')->assertNotFound();
     }
 
     public function test_public_pages_hide_store_owner_user_id_and_omit_demo_accounts_in_production(): void

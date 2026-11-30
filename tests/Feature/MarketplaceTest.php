@@ -144,13 +144,17 @@ class MarketplaceTest extends TestCase
     public function test_unauthorized_user_cannot_access_seller_or_admin_routes(): void
     {
         $buyer = User::where('role', 'buyer')->first();
+        $adminPath = '/'.config('app.admin_path');
 
-        // Buyer logged in on web guard trying to reach /admin gets sent to separate admin login
-        $this->actingAs($buyer)->get('/admin')->assertRedirect('/admin/login');
+        // Guessable /admin and legacy /admin-portal paths always return 404
+        $this->actingAs($buyer)->get('/admin')->assertNotFound();
+        $this->actingAs($buyer)->get('/admin-portal')->assertNotFound();
 
-        // Buyer cannot authenticate into /admin panel even on admin guard, and cannot access /admin-portal
-        $this->actingAs($buyer, 'admin')->get('/admin')->assertStatus(403);
-        $this->actingAs($buyer)->get('/admin-portal')->assertStatus(403);
+        // Buyer logged in on web guard trying to reach custom admin path gets sent to separate admin login
+        $this->actingAs($buyer)->get($adminPath)->assertRedirect($adminPath.'/login');
+
+        // Buyer authenticated on admin guard receives stealth 404 (not 403)
+        $this->actingAs($buyer, 'admin')->get($adminPath)->assertNotFound();
 
         // Buyer trying to access seller products
         $sellerResponse = $this->actingAs($buyer)->get('/seller/products');
@@ -503,7 +507,15 @@ class MarketplaceTest extends TestCase
 
         $buyer = User::where('role', 'buyer')->firstOrFail();
         $this->actingAs($buyer)
-            ->get('/admin-portal')
+            ->get('/admin')
+            ->assertStatus(404)
+            ->assertInertia(fn ($page) => $page
+                ->component('Errors/HttpError')
+                ->where('status', 404)
+            );
+
+        $this->actingAs($buyer)
+            ->get('/seller/products')
             ->assertStatus(403)
             ->assertInertia(fn ($page) => $page
                 ->component('Errors/HttpError')
@@ -526,11 +538,15 @@ class MarketplaceTest extends TestCase
 
         $this->assertAuthenticatedAs($buyer, 'web');
 
-        // Buyer visiting any /admin panel route is always gated by /admin/login first
-        $this->get('/admin')->assertRedirect('/admin/login');
-        $this->get('/admin/fish-guides')->assertRedirect('/admin/login');
-        $this->get('/admin/transaction-reports')->assertRedirect('/admin/login');
-        $this->get('/admin/login')
+        $adminPath = '/'.config('app.admin_path');
+
+        // Default /admin returns 404 while custom admin path is gated by its separate login
+        $this->get('/admin')->assertNotFound();
+        $this->get('/admin/login')->assertNotFound();
+        $this->get($adminPath)->assertRedirect($adminPath.'/login');
+        $this->get($adminPath.'/fish-guides')->assertRedirect($adminPath.'/login');
+        $this->get($adminPath.'/transaction-reports')->assertRedirect($adminPath.'/login');
+        $this->get($adminPath.'/login')
             ->assertStatus(200)
             ->assertSee('Login Admin Dunia Ikan');
 
@@ -557,8 +573,8 @@ class MarketplaceTest extends TestCase
         $this->assertAuthenticatedAs($admin, 'admin');
         $this->assertAuthenticatedAs($buyer, 'web');
 
-        // Unified Filament admin dashboard & legacy redirect work while buyer storefront routes stay isolated
-        $this->get('/admin')
+        // Unified Filament admin dashboard works while buyer storefront routes stay isolated
+        $this->get($adminPath)
             ->assertStatus(200)
             ->assertSee('Ringkasan Platform')
             ->assertSee('Pendapatan Terverifikasi')
@@ -567,11 +583,11 @@ class MarketplaceTest extends TestCase
             ->assertSee('Transaksi Terbesar')
             ->assertSee('Pesanan Berdasarkan Kota');
 
-        $this->get('/admin-portal')->assertRedirect('/admin');
+        $this->get('/admin-portal')->assertNotFound();
         $this->get('/orders')->assertStatus(200);
 
         // Logging out of admin keeps the buyer web session intact
-        $this->post('/admin/logout')->assertRedirect('/admin/login');
+        $this->post($adminPath.'/logout')->assertRedirect($adminPath.'/login');
         $this->assertGuest('admin');
         $this->assertAuthenticatedAs($buyer, 'web');
     }

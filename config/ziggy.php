@@ -36,8 +36,5 @@ return [
             'verification.*',
             'logout',
         ],
-        'admin' => [
-            'admin.*',
-        ],
     ],
 ];

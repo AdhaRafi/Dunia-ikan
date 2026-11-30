@@ -68,7 +68,8 @@ export default function UserDropdown({
     inSellerPortal = false,
     onOpenChange,
 }) {
-    const { url } = usePage();
+    const { url, props } = usePage();
+    const adminPanelUrl = props.auth?.adminPanelUrl ?? null;
     const { locale, setLocale, pick } = useLanguage();
     const [open, setOpen] = useState(false);
     const [prefsOpen, setPrefsOpen] = useState(false);
@@ -470,9 +471,9 @@ export default function UserDropdown({
                                 </>
                             )}
 
-                            {user.role === 'admin' && (
+                            {user.role === 'admin' && adminPanelUrl && (
                                 <a
-                                    href="/admin"
+                                    href={adminPanelUrl}
                                     role="menuitem"
                                     onClick={() => setMenuOpen(false)}
                                     className={itemClass}

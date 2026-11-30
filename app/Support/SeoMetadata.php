@@ -52,7 +52,7 @@ class SeoMetadata
 
         $isPrivateRoute = $request->is(
             'admin*',
-            'admin-portal*',
+            config('app.admin_path').'*',
             'seller*',
             'cart*',
             'favorites*',
