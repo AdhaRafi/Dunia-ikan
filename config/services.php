@@ -38,6 +38,14 @@ return [
     'gemini' => [
         'api_key' => env('GEMINI_API_KEY'),
         'model' => env('GEMINI_MODEL', 'gemini-3.5-flash-lite'),
+        'image_model' => env('GEMINI_IMAGE_MODEL'),
+    ],
+
+    'image_gen' => [
+        'cloudflare_account_id' => env('CLOUDFLARE_ACCOUNT_ID'),
+        'cloudflare_ai_token' => env('CLOUDFLARE_AI_TOKEN'),
+        'cloudflare_model' => env('CLOUDFLARE_AI_IMAGE_MODEL', '@cf/black-forest-labs/flux-1-schnell'),
+        'pollinations_enabled' => (bool) env('POLLINATIONS_IMAGE_ENABLED', true),
     ],
 
     'turnstile' => [

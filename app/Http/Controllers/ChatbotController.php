@@ -7,6 +7,7 @@ use App\Models\ChatSession;
 use App\Models\FishGuide;
 use App\Models\Product;
 use App\Models\User;
+use App\Services\KikoImageGenerator;
 use App\Support\MediaStorage;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -14,10 +15,13 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 
 class ChatbotController extends Controller
 {
+    public function __construct(public KikoImageGenerator $imageGenerator) {}
+
     public function listSessions(Request $request): JsonResponse
     {
         $user = $this->resolveChatUser($request);
@@ -245,9 +249,10 @@ class ChatbotController extends Controller
         ]);
 
         $isPureGreeting = $this->isPureGreeting($userMessage);
+        $isImageRequest = $imagePath === null && $this->imageGenerator->isImageRequest($userMessage);
 
-        // Skip catalog/guide substring lookups on pure greetings so short words like "bro" or "sore" never trigger false matches.
-        if ($isPureGreeting) {
+        // Skip catalog/guide substring lookups on pure greetings or image requests so short words never trigger false matches.
+        if ($isPureGreeting || $isImageRequest) {
             $matchingGuides = collect();
             $matchingProducts = collect();
         } else {
@@ -308,9 +313,33 @@ class ChatbotController extends Controller
         $apiKey = config('services.gemini.api_key');
         $model = config('services.gemini.model', 'gemini-3.5-flash-lite');
         $assistantReply = null;
+        $assistantImagePath = null;
         $isFallback = false;
 
-        if (! empty($apiKey)) {
+        if ($isImageRequest) {
+            $imageRateKey = 'kiko-image:'.($user ? 'u:'.$user->id : 'ip:'.$request->ip());
+
+            if (RateLimiter::tooManyAttempts($imageRateKey, 5)) {
+                $minutes = max(1, (int) ceil(RateLimiter::availableIn($imageRateKey) / 60));
+                $assistantReply = "Batas generate gambar sementara sudah tercapai (maks 5 gambar per 10 menit). Coba lagi sekitar {$minutes} menit lagi ya!";
+                $isFallback = true;
+            } else {
+                RateLimiter::hit($imageRateKey, 600);
+                $generated = $this->imageGenerator->generate($userMessage, $apiKey, $model);
+
+                if ($generated !== null) {
+                    $assistantImagePath = MediaStorage::storeBytes(
+                        $generated['bytes'],
+                        'chat_generated',
+                        $generated['mime'],
+                    );
+                    $assistantReply = $generated['caption'];
+                } else {
+                    $assistantReply = 'Maaf, mesin generator gambar Kiko sedang sibuk atau gagal membuat gambar barusan. Coba kirim ulang perintah gambarnya sebentar lagi ya!';
+                    $isFallback = true;
+                }
+            }
+        } elseif (! empty($apiKey)) {
             try {
                 // Susun konteks panduan database untuk disuntikkan ke prompt Gemini
                 $guidesContext = $matchingGuides->map(function ($g) {
@@ -437,7 +466,7 @@ Pedoman Penting:
         }
 
         $assistantReply = $this->stripMarkdown((string) $assistantReply);
-        if (! $isPureGreeting) {
+        if (! $isPureGreeting && ! $isImageRequest) {
             $assistantReply = $this->stripLeadingGreetings($assistantReply);
         }
 
@@ -463,6 +492,7 @@ Pedoman Penting:
             'chat_session_id' => $session->id,
             'sender' => 'assistant',
             'message' => $assistantReply,
+            'image_path' => $assistantImagePath,
             'recommended_products' => $recommendedProductsData,
         ]);
 

@@ -6,6 +6,7 @@ use App\Models\StoredMedia;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Throwable;
 
 class MediaStorage
@@ -46,6 +47,45 @@ class MediaStorage
                     ['path' => self::normalizePath($path)],
                     [
                         'mime_type' => $mimeType,
+                        'size' => strlen($rawBytes),
+                        'contents_base64' => base64_encode($rawBytes),
+                    ]
+                );
+            }
+        } catch (Throwable) {
+            // Fall back to local public disk cleanly if media table isn't migrated yet.
+        }
+
+        return $path;
+    }
+
+    /**
+     * Persist raw raster image bytes (such as AI-generated images) to both the public disk
+     * and database-backed stored_media so images survive ephemeral container restarts.
+     */
+    public static function storeBytes(string $rawBytes, string $directory, ?string $mimeType = 'image/jpeg'): string
+    {
+        if ($rawBytes === '') {
+            return '';
+        }
+
+        $safeMime = self::sanitizeMime($mimeType);
+        $extension = match ($safeMime) {
+            'image/png' => 'png',
+            'image/webp' => 'webp',
+            'image/gif' => 'gif',
+            default => 'jpg',
+        };
+
+        $path = trim($directory, '/').'/'.Str::random(40).'.'.$extension;
+        Storage::disk('public')->put($path, $rawBytes);
+
+        try {
+            if (Schema::hasTable('stored_media')) {
+                StoredMedia::updateOrCreate(
+                    ['path' => self::normalizePath($path)],
+                    [
+                        'mime_type' => $safeMime,
                         'size' => strlen($rawBytes),
                         'contents_base64' => base64_encode($rawBytes),
                     ]
