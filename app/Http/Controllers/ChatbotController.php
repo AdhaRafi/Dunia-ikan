@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Models\User;
 use App\Services\KikoImageGenerator;
 use App\Services\KikoImageSearch;
+use App\Services\KikoMarketplaceInsights;
 use App\Support\MediaStorage;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -24,6 +25,7 @@ class ChatbotController extends Controller
     public function __construct(
         public KikoImageGenerator $imageGenerator,
         public KikoImageSearch $imageSearch,
+        public KikoMarketplaceInsights $marketplaceInsights,
     ) {}
 
     public function listSessions(Request $request): JsonResponse
@@ -255,8 +257,10 @@ class ChatbotController extends Controller
         $isPureGreeting = $this->isPureGreeting($userMessage);
         $isImageRequest = $imagePath === null && $this->imageGenerator->isImageRequest($userMessage);
         $isPhotoSearchRequest = $imagePath === null && ! $isImageRequest && $this->imageSearch->isPhotoSearchRequest($userMessage);
+        $isStoreRequest = $imagePath === null && ! $isImageRequest && ! $isPureGreeting && $this->marketplaceInsights->isStoreRecommendationRequest($userMessage);
+        $isTrendingRequest = $imagePath === null && ! $isImageRequest && ! $isPureGreeting && $this->marketplaceInsights->isTrendingProductRequest($userMessage);
 
-        // Skip catalog/guide substring lookups on pure greetings or image requests so short words never trigger false matches.
+        // Skip catalog/guide substring lookups on pure greetings, image requests, or dedicated store/trending queries.
         if ($isPureGreeting || $isImageRequest) {
             $matchingGuides = collect();
             $matchingProducts = collect();
@@ -279,34 +283,38 @@ class ChatbotController extends Controller
             $matchingGuides = $guideQuery->take(3)->get();
 
             // 2. Cari produk ikan hias relevan dari database (stok > 0 dan aktif)
-            $productQuery = Product::with(['store', 'category', 'fishDetail'])
-                ->where('is_active', true)
-                ->where('stock', '>', 0);
-
-            // Filter apakah user menyebut jenis ikan atau kategori
-            $productQuery->where(function ($q) use ($searchTerms) {
-                foreach ($searchTerms as $term) {
-                    if (strlen($term) >= 3) {
-                        $q->orWhereLike('name', "%{$term}%")
-                            ->orWhereHas('fishDetail', function ($fq) use ($term) {
-                                $fq->whereLike('species_name', "%{$term}%")
-                                    ->orWhereLike('morph_trait', "%{$term}%")
-                                    ->orWhereLike('care_level', "%{$term}%");
-                            });
-                    }
-                }
-            });
-
-            $matchingProducts = $productQuery->take(4)->get();
-
-            // Jika tidak ada kata kunci spesifik produk ikan, sertakan rekomendasi ikan pemula/populer
-            if ($matchingProducts->isEmpty() && (str_contains(strtolower($userMessage), 'rekomendasi') || str_contains(strtolower($userMessage), 'beli') || str_contains(strtolower($userMessage), 'ikan'))) {
-                $matchingProducts = Product::with(['store', 'category', 'fishDetail'])
+            if ($isTrendingRequest) {
+                $matchingProducts = collect();
+            } else {
+                $productQuery = Product::with(['store', 'category', 'fishDetail'])
                     ->where('is_active', true)
-                    ->where('stock', '>', 0)
-                    ->whereHas('category', fn ($q) => $q->where('slug', 'ikan-hias'))
-                    ->take(3)
-                    ->get();
+                    ->where('stock', '>', 0);
+
+                // Filter apakah user menyebut jenis ikan atau kategori
+                $productQuery->where(function ($q) use ($searchTerms) {
+                    foreach ($searchTerms as $term) {
+                        if (strlen($term) >= 3) {
+                            $q->orWhereLike('name', "%{$term}%")
+                                ->orWhereHas('fishDetail', function ($fq) use ($term) {
+                                    $fq->whereLike('species_name', "%{$term}%")
+                                        ->orWhereLike('morph_trait', "%{$term}%")
+                                        ->orWhereLike('care_level', "%{$term}%");
+                                });
+                        }
+                    }
+                });
+
+                $matchingProducts = $productQuery->take(4)->get();
+
+                // Jika tidak ada kata kunci spesifik produk ikan (dan bukan pertanyaan khusus toko), sertakan rekomendasi ikan pemula/populer
+                if ($matchingProducts->isEmpty() && ! $isStoreRequest && (str_contains(strtolower($userMessage), 'rekomendasi') || str_contains(strtolower($userMessage), 'beli') || str_contains(strtolower($userMessage), 'ikan'))) {
+                    $matchingProducts = Product::with(['store', 'category', 'fishDetail'])
+                        ->where('is_active', true)
+                        ->where('stock', '>', 0)
+                        ->whereHas('category', fn ($q) => $q->where('slug', 'ikan-hias'))
+                        ->take(3)
+                        ->get();
+                }
             }
         }
 
@@ -320,10 +328,20 @@ class ChatbotController extends Controller
         $assistantReply = null;
         $assistantImagePath = null;
         $referenceImages = [];
+        $recommendedStores = [];
+        $trendingProductsData = [];
         $isFallback = false;
 
         if ($isPhotoSearchRequest) {
             $referenceImages = $this->imageSearch->search($userMessage, $apiKey, $model, 3);
+        }
+
+        if ($isStoreRequest) {
+            $recommendedStores = $this->marketplaceInsights->recommendStores($userMessage, 3);
+        }
+
+        if ($isTrendingRequest) {
+            $trendingProductsData = $this->marketplaceInsights->trendingProducts($userMessage, 4);
         }
 
         if ($isImageRequest) {
@@ -368,12 +386,17 @@ class ChatbotController extends Controller
                     ? "\n4. Foto referensi asli sudah otomatis dilampirkan di bawah jawabanmu. Jelaskan singkat (2-3 kalimat ramah) ciri khas atau info menarik tentang ikan/topik yang diminta tanpa mengatakan kamu tidak bisa menampilkan gambar."
                     : '';
 
+                $insightsContext = $this->marketplaceInsights->formatPromptContext($recommendedStores, $trendingProductsData);
+                $marketplaceNote = $insightsContext !== ''
+                    ? "\n5. Data nyata marketplace Dunia Ikan saat ini (gunakan nama toko/produk dan angka persis dari data berikut, dilarang mengarang nama toko fiktif; kartu toko/produk sudah otomatis dilampirkan di bawah jawabanmu):\n{$insightsContext}"
+                    : '';
+
                 $systemPrompt = "Konteks peran: Kamu adalah Kiko, teman ngobrol dan asisten pehobi ikan hias di Dunia Ikan yang membantu soal perawatan ikan hias, akuarium, dan pilihan produk.
 Pedoman Penting:
 1. Konsultasi kesehatan ikan: Jawaban hanya berisi kemungkinan awal dan hal yang perlu diperiksa (kualitas air, suhu, pH, aerasi). BUKAN diagnosis pasti dokter hewan. Jangan meresepkan obat kimia keras atau dosis berbahaya. Untuk gejala berat atau ikan lemas parah, sarankan bantuan ahli kesehatan hewan.
 2. Gunakan informasi panduan resmi database berikut jika relevan:
 {$guidesContext}
-3. Gaya jawaban: Bersikaplah luwes, hangat, dan tidak kaku seperti robot. Sesuaikan gaya bahasa dan panggilan dengan pengguna (jika mereka santai/gaul, balas santai dan akrab dengan gaya yang sefrekuensi; jika mereka sopan/formal, balas sopan dan ramah; jangan memulai dengan panggilan gaul bila pengguna tidak memakainya). Mulailah langsung pada inti jawaban dengan ringkas dan jelas dalam Bahasa Indonesia tanpa memperkenalkan nama atau peran di awal kalimat ({$greetingInstruction}). Tulis teks polos bersih tanpa markup Markdown seperti tanda bintang (** atau *), pagar (#), garis ---, atau backtick (`); gunakan daftar angka (1., 2.) atau simbol peluru (•) saja.{$photoSearchNote}";
+3. Gaya jawaban: Bersikaplah luwes, hangat, dan tidak kaku seperti robot. Sesuaikan gaya bahasa dan panggilan dengan pengguna (jika mereka santai/gaul, balas santai dan akrab dengan gaya yang sefrekuensi; jika mereka sopan/formal, balas sopan dan ramah; jangan memulai dengan panggilan gaul bila pengguna tidak memakainya). Mulailah langsung pada inti jawaban dengan ringkas dan jelas dalam Bahasa Indonesia tanpa memperkenalkan nama atau peran di awal kalimat ({$greetingInstruction}). Tulis teks polos bersih tanpa markup Markdown seperti tanda bintang (** atau *), pagar (#), garis ---, atau backtick (`); gunakan daftar angka (1., 2.) atau simbol peluru (•) saja.{$photoSearchNote}{$marketplaceNote}";
 
                 $recentTurns = ChatMessage::where('chat_session_id', $session->id)
                     ->where('id', '<', $userChat->id)
@@ -473,6 +496,12 @@ Pedoman Penting:
                     $assistantReply .= "• Penanganan awal: {$g->care_instructions}\n\n";
                 }
                 $assistantReply .= '(Catatan: Ini adalah pertolongan pertama, pastikan segera cek parameter air seperti suhu dan amonia).';
+            } elseif ($recommendedStores !== [] && $trendingProductsData !== []) {
+                $assistantReply = 'Ini rekomendasi toko terbaik sekaligus ikan yang lagi ramai diminati di Dunia Ikan saat ini. Kamu bisa langsung klik kartunya di bawah ya!';
+            } elseif ($recommendedStores !== []) {
+                $assistantReply = 'Ini rekomendasi toko terbaik di Dunia Ikan berdasarkan rating ulasan, pesanan, dan stok aktifnya. Klik kartunya di bawah untuk langsung cek katalog tokonya ya!';
+            } elseif ($trendingProductsData !== []) {
+                $assistantReply = 'Ini ikan dan produk yang lagi paling ramai masuk keranjang dan diminati di Dunia Ikan saat ini:';
             } elseif ($referenceImages !== []) {
                 $assistantReply = 'Ini beberapa foto referensi asli yang Kiko temukan buatmu! Klik fotonya kalau mau lihat ukuran penuh ya.';
             } elseif ($matchingProducts->isNotEmpty()) {
@@ -489,22 +518,24 @@ Pedoman Penting:
             $assistantReply = $this->stripLeadingGreetings($assistantReply);
         }
 
-        $recommendedProductsData = $matchingProducts->map(function ($p) {
-            return [
-                'id' => $p->id,
-                'name' => $p->name,
-                'slug' => $p->slug,
-                'price' => $p->price,
-                'stock' => $p->stock,
-                'image' => $p->image,
-                'store_name' => $p->store->name,
-                'store_city' => $p->store->city,
-                'category' => $p->category->name,
-                'species' => $p->fishDetail?->species_name,
-                'morph' => $p->fishDetail?->morph_trait,
-                'sex' => $p->fishDetail?->sex,
-            ];
-        })->toArray();
+        $recommendedProductsData = $trendingProductsData !== []
+            ? $trendingProductsData
+            : $matchingProducts->map(function ($p) {
+                return [
+                    'id' => $p->id,
+                    'name' => $p->name,
+                    'slug' => $p->slug,
+                    'price' => $p->price,
+                    'stock' => $p->stock,
+                    'image' => $p->image,
+                    'store_name' => $p->store->name,
+                    'store_city' => $p->store->city,
+                    'category' => $p->category->name,
+                    'species' => $p->fishDetail?->species_name,
+                    'morph' => $p->fishDetail?->morph_trait,
+                    'sex' => $p->fishDetail?->sex,
+                ];
+            })->toArray();
 
         // Simpan pesan asisten ke database
         $assistantChat = ChatMessage::create([
@@ -514,6 +545,7 @@ Pedoman Penting:
             'image_path' => $assistantImagePath,
             'reference_images' => $referenceImages !== [] ? $referenceImages : null,
             'recommended_products' => $recommendedProductsData,
+            'recommended_stores' => $recommendedStores !== [] ? $recommendedStores : null,
         ]);
 
         // Hubungkan referensi panduan yang digunakan
@@ -533,6 +565,7 @@ Pedoman Penting:
             'matching_guides' => $matchingGuides,
             'reference_images' => $referenceImages,
             'recommended_products' => $recommendedProductsData,
+            'recommended_stores' => $recommendedStores,
             'is_fallback' => $isFallback,
             'sessions_count' => $this->countOwnedSessions($request, $user),
         ]);

@@ -18,6 +18,7 @@ class ChatMessage extends Model
         'image_path',
         'reference_images',
         'recommended_products',
+        'recommended_stores',
     ];
 
     protected function casts(): array
@@ -25,6 +26,7 @@ class ChatMessage extends Model
         return [
             'reference_images' => 'array',
             'recommended_products' => 'array',
+            'recommended_stores' => 'array',
         ];
     }
 

@@ -978,6 +978,57 @@ export default function ChatbotWidget({ isOpen, onOpen, onClose, hideTrigger = f
                                                         </div>
                                                     )}
 
+                                                {Array.isArray(msg.recommended_stores) &&
+                                                    msg.recommended_stores.length > 0 && (
+                                                        <div className="mt-3 space-y-2 border-t border-slate-200 dark:border-neutral-700/60 pt-2.5">
+                                                            <p className="text-[11px] font-bold text-[#14335D] dark:text-cyan-300">
+                                                                {pick(
+                                                                    'Rekomendasi toko di Dunia Ikan',
+                                                                    'Recommended stores on Dunia Ikan',
+                                                                )}
+                                                            </p>
+                                                            {msg.recommended_stores.map((store) => (
+                                                                <Link
+                                                                    key={store.id}
+                                                                    href={`/stores/${store.slug}`}
+                                                                    onClick={onClose}
+                                                                    className="flex items-center gap-2.5 rounded-lg bg-slate-100 dark:bg-[#162240] p-2 hover:bg-slate-200 dark:hover:bg-[#1c2c52] transition"
+                                                                >
+                                                                    {store.logo_url ? (
+                                                                        <img
+                                                                            src={store.logo_url}
+                                                                            alt={store.name}
+                                                                            loading="lazy"
+                                                                            decoding="async"
+                                                                            className="h-10 w-10 shrink-0 rounded-lg object-cover bg-white"
+                                                                        />
+                                                                    ) : (
+                                                                        <span
+                                                                            aria-hidden="true"
+                                                                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#005A9D]/15 text-xs font-extrabold text-[#005A9D] dark:bg-[#60C2E6]/20 dark:text-[#60C2E6]"
+                                                                        >
+                                                                            {(store.name || 'T').slice(0, 1).toUpperCase()}
+                                                                        </span>
+                                                                    )}
+                                                                    <div className="min-w-0 flex-1">
+                                                                        <p className="truncate text-[11px] font-bold text-slate-800 dark:text-white">
+                                                                            {store.name}
+                                                                        </p>
+                                                                        <p className="text-[10.5px] font-semibold text-[#0369A1] dark:text-cyan-400 tabular-nums">
+                                                                            {store.reviews_count > 0
+                                                                                ? `★ ${Number(store.rating_avg).toFixed(1)} (${store.reviews_count} ${pick('ulasan', 'reviews')})`
+                                                                                : pick('Penangkar terverifikasi', 'Verified breeder')}
+                                                                        </p>
+                                                                        <p className="truncate text-[10px] text-slate-600 dark:text-neutral-300">
+                                                                            {store.city} · {store.active_products_count}{' '}
+                                                                            {pick('produk aktif', 'active items')}
+                                                                        </p>
+                                                                    </div>
+                                                                </Link>
+                                                            ))}
+                                                        </div>
+                                                    )}
+
                                                 {msg.recommended_products &&
                                                     msg.recommended_products
                                                         .length > 0 && (
@@ -995,6 +1046,7 @@ export default function ChatbotWidget({ isOpen, onOpen, onClose, hideTrigger = f
                                                                             prod.id
                                                                         }
                                                                         href={`/products/${prod.slug}`}
+                                                                        onClick={onClose}
                                                                         className="flex items-center gap-2.5 rounded-lg bg-slate-100 dark:bg-[#162240] p-2 hover:bg-slate-200 dark:hover:bg-[#1c2c52] transition"
                                                                     >
                                                                         <img
@@ -1007,11 +1059,18 @@ export default function ChatbotWidget({ isOpen, onOpen, onClose, hideTrigger = f
                                                                             className="h-10 w-10 shrink-0 rounded-md object-cover"
                                                                         />
                                                                         <div className="min-w-0 flex-1">
-                                                                            <p className="truncate text-[11px] font-bold text-slate-800 dark:text-white">
-                                                                                {
-                                                                                    prod.name
-                                                                                }
-                                                                            </p>
+                                                                            <div className="flex items-center justify-between gap-1.5">
+                                                                                <p className="truncate text-[11px] font-bold text-slate-800 dark:text-white">
+                                                                                    {
+                                                                                        prod.name
+                                                                                    }
+                                                                                </p>
+                                                                                {prod.trend_badge && (
+                                                                                    <span className="shrink-0 rounded-full bg-[#005A9D]/10 dark:bg-[#60C2E6]/20 px-1.5 py-0.5 text-[9.5px] font-bold text-[#005A9D] dark:text-[#60C2E6] tabular-nums">
+                                                                                        {prod.trend_badge}
+                                                                                    </span>
+                                                                                )}
+                                                                            </div>
                                                                             <p className="text-[11px] font-extrabold text-[#0369A1] dark:text-cyan-400 tabular-nums">
                                                                                 Rp{' '}
                                                                                 {new Intl.NumberFormat(
