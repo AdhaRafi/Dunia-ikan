@@ -651,6 +651,55 @@ class SecurityHardeningTest extends TestCase
         );
     }
 
+    public function test_chatbot_mirrors_casual_greetings_in_ai_and_fallback_modes(): void
+    {
+        config([
+            'services.gemini.api_key' => 'AIzaTestGeminiKey',
+            'services.gemini.model' => 'gemini-3.5-flash-lite',
+        ]);
+
+        Http::preventStrayRequests();
+        Http::fake([
+            'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent' => Http::response([
+                'candidates' => [[
+                    'content' => [
+                        'parts' => [[
+                            'text' => 'Eyowww bro! Lagi cari ikan hias apa nih atau mau cek kondisi akuarium?',
+                        ]],
+                    ],
+                ]],
+            ], 200),
+        ]);
+
+        $aiRes = $this->postJson('/chatbot/message', [
+            'message' => 'eyowww bro',
+        ]);
+        $aiRes->assertOk()
+            ->assertJsonPath('is_fallback', false)
+            ->assertJsonPath('assistant_message.message', 'Eyowww bro! Lagi cari ikan hias apa nih atau mau cek kondisi akuarium?');
+
+        Http::assertSent(function ($request): bool {
+            $promptText = (string) data_get($request->data(), 'contents.0.parts.0.text');
+
+            return str_contains($promptText, 'eyowww bro')
+                && str_contains($promptText, 'Sesuaikan gaya bahasa dan panggilan');
+        });
+
+        config(['services.gemini.api_key' => null]);
+
+        $casualFallback = $this->postJson('/chatbot/message', [
+            'message' => 'eyowww bro',
+        ]);
+        $casualFallback->assertOk()->assertJsonPath('is_fallback', true);
+        $this->assertStringStartsWith('Eyowww bro!', (string) $casualFallback->json('assistant_message.message'));
+
+        $salamFallback = $this->postJson('/chatbot/message', [
+            'message' => 'assalamualaikum',
+        ]);
+        $salamFallback->assertOk()->assertJsonPath('is_fallback', true);
+        $this->assertStringStartsWith('Waalaikumsalam!', (string) $salamFallback->json('assistant_message.message'));
+    }
+
     public function test_filament_admin_login_enforces_turnstile_and_preserves_isolated_guard(): void
     {
         $admin = User::where('role', 'admin')->firstOrFail();

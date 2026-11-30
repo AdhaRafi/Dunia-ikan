@@ -244,58 +244,61 @@ class ChatbotController extends Controller
             'image_path' => $imagePath,
         ]);
 
-        // 1. Cari panduan kesehatan aktif dari database berdasarkan kata kunci
-        $searchTerms = preg_split('/\s+/', strtolower($userMessage));
-        $guideQuery = FishGuide::where('is_active', true);
+        $isPureGreeting = $this->isPureGreeting($userMessage);
 
-        $guideQuery->where(function ($q) use ($searchTerms) {
-            foreach ($searchTerms as $term) {
-                if (strlen($term) >= 3) {
-                    $q->orWhereLike('title', "%{$term}%")
-                        ->orWhereLike('fish_type', "%{$term}%")
-                        ->orWhereLike('symptoms', "%{$term}%")
-                        ->orWhereLike('category', "%{$term}%");
+        // Skip catalog/guide substring lookups on pure greetings so short words like "bro" or "sore" never trigger false matches.
+        if ($isPureGreeting) {
+            $matchingGuides = collect();
+            $matchingProducts = collect();
+        } else {
+            // 1. Cari panduan kesehatan aktif dari database berdasarkan kata kunci
+            $searchTerms = preg_split('/\s+/', strtolower($userMessage));
+            $guideQuery = FishGuide::where('is_active', true);
+
+            $guideQuery->where(function ($q) use ($searchTerms) {
+                foreach ($searchTerms as $term) {
+                    if (strlen($term) >= 3) {
+                        $q->orWhereLike('title', "%{$term}%")
+                            ->orWhereLike('fish_type', "%{$term}%")
+                            ->orWhereLike('symptoms', "%{$term}%")
+                            ->orWhereLike('category', "%{$term}%");
+                    }
                 }
-            }
-        });
+            });
 
-        $matchingGuides = $guideQuery->take(3)->get();
+            $matchingGuides = $guideQuery->take(3)->get();
 
-        // 2. Cari produk ikan hias relevan dari database (stok > 0 dan aktif)
-        $productQuery = Product::with(['store', 'category', 'fishDetail'])
-            ->where('is_active', true)
-            ->where('stock', '>', 0);
-
-        // Filter apakah user menyebut jenis ikan atau kategori
-        $productQuery->where(function ($q) use ($searchTerms) {
-            foreach ($searchTerms as $term) {
-                if (strlen($term) >= 3) {
-                    $q->orWhereLike('name', "%{$term}%")
-                        ->orWhereHas('fishDetail', function ($fq) use ($term) {
-                            $fq->whereLike('species_name', "%{$term}%")
-                                ->orWhereLike('morph_trait', "%{$term}%")
-                                ->orWhereLike('care_level', "%{$term}%");
-                        });
-                }
-            }
-        });
-
-        $matchingProducts = $productQuery->take(4)->get();
-
-        // Jika tidak ada kata kunci spesifik produk ikan, sertakan rekomendasi ikan pemula/populer
-        if ($matchingProducts->isEmpty() && (str_contains(strtolower($userMessage), 'rekomendasi') || str_contains(strtolower($userMessage), 'beli') || str_contains(strtolower($userMessage), 'ikan'))) {
-            $matchingProducts = Product::with(['store', 'category', 'fishDetail'])
+            // 2. Cari produk ikan hias relevan dari database (stok > 0 dan aktif)
+            $productQuery = Product::with(['store', 'category', 'fishDetail'])
                 ->where('is_active', true)
-                ->where('stock', '>', 0)
-                ->whereHas('category', fn ($q) => $q->where('slug', 'ikan-hias'))
-                ->take(3)
-                ->get();
-        }
+                ->where('stock', '>', 0);
 
-        $isPureGreeting = (bool) preg_match(
-            '/^(halo|hai|hi|hello|selamat\s+(pagi|siang|sore|malam))(\s+kiko)?[!.?]*$/i',
-            $userMessage,
-        );
+            // Filter apakah user menyebut jenis ikan atau kategori
+            $productQuery->where(function ($q) use ($searchTerms) {
+                foreach ($searchTerms as $term) {
+                    if (strlen($term) >= 3) {
+                        $q->orWhereLike('name', "%{$term}%")
+                            ->orWhereHas('fishDetail', function ($fq) use ($term) {
+                                $fq->whereLike('species_name', "%{$term}%")
+                                    ->orWhereLike('morph_trait', "%{$term}%")
+                                    ->orWhereLike('care_level', "%{$term}%");
+                            });
+                    }
+                }
+            });
+
+            $matchingProducts = $productQuery->take(4)->get();
+
+            // Jika tidak ada kata kunci spesifik produk ikan, sertakan rekomendasi ikan pemula/populer
+            if ($matchingProducts->isEmpty() && (str_contains(strtolower($userMessage), 'rekomendasi') || str_contains(strtolower($userMessage), 'beli') || str_contains(strtolower($userMessage), 'ikan'))) {
+                $matchingProducts = Product::with(['store', 'category', 'fishDetail'])
+                    ->where('is_active', true)
+                    ->where('stock', '>', 0)
+                    ->whereHas('category', fn ($q) => $q->where('slug', 'ikan-hias'))
+                    ->take(3)
+                    ->get();
+            }
+        }
 
         $hasPreviousTurns = ChatMessage::where('chat_session_id', $session->id)
             ->where('id', '<', $userChat->id)
@@ -314,16 +317,20 @@ class ChatbotController extends Controller
                     return "Judul: {$g->title}\nJenis Ikan: {$g->fish_type}\nGejala: {$g->symptoms}\nPenyebab: {$g->possible_causes}\nPenanganan: {$g->care_instructions}\nPencegahan: {$g->prevention}\nSumber: {$g->source}";
                 })->implode("\n---\n");
 
-                $greetingInstruction = $hasPreviousTurns
-                    ? 'Ini percakapan lanjutan: dilarang mengulang sapaan pembuka (seperti Halo, Hai, Halo Kak).'
-                    : 'sapaan singkat hanya boleh jika pesan pengguna sekadar menyapa tanpa pertanyaan';
+                if ($isPureGreeting) {
+                    $greetingInstruction = 'pengguna baru saja menyapa: balas sapaan mereka secara natural mengikuti gaya bahasa, energi, dan panggilan mereka (misal kalau disapa "eyowww bro", balas santai seperti "Eyowww bro! Lagi cari ikan hias apa nih, atau mau ngobrol soal akuarium?", kalau "assalamualaikum" balas "Waalaikumsalam!", kalau formal balas sopan) lalu tawarkan bantuan singkat seputar ikan hias atau akuarium';
+                } elseif ($hasPreviousTurns) {
+                    $greetingInstruction = 'ini percakapan lanjutan: dilarang mengulang sapaan pembuka (seperti Halo, Hai, Halo Kak), langsung lanjut jawab luwes sesuai gaya bahasa pengguna';
+                } else {
+                    $greetingInstruction = 'langsung jawab ke intinya sesuai gaya bahasa pengguna (santai kalau mereka santai, sopan kalau mereka formal) tanpa basa-basi pembuka yang kaku';
+                }
 
-                $systemPrompt = "Konteks peran: Anda membantu pembeli Dunia Ikan menjawab pertanyaan seputar ikan hias, akuarium, dan produk.
+                $systemPrompt = "Konteks peran: Kamu adalah Kiko, teman ngobrol dan asisten pehobi ikan hias di Dunia Ikan yang membantu soal perawatan ikan hias, akuarium, dan pilihan produk.
 Pedoman Penting:
 1. Konsultasi kesehatan ikan: Jawaban hanya berisi kemungkinan awal dan hal yang perlu diperiksa (kualitas air, suhu, pH, aerasi). BUKAN diagnosis pasti dokter hewan. Jangan meresepkan obat kimia keras atau dosis berbahaya. Untuk gejala berat atau ikan lemas parah, sarankan bantuan ahli kesehatan hewan.
 2. Gunakan informasi panduan resmi database berikut jika relevan:
 {$guidesContext}
-3. Gaya jawaban: Mulailah langsung pada inti jawaban dengan ramah, ringkas, dan jelas dalam Bahasa Indonesia tanpa memperkenalkan nama atau peran di awal kalimat ({$greetingInstruction}). Tulis teks polos bersih tanpa markup Markdown seperti tanda bintang (** atau *), pagar (#), garis ---, atau backtick (`); gunakan daftar angka (1., 2.) atau simbol peluru (•) saja.";
+3. Gaya jawaban: Bersikaplah luwes, hangat, dan tidak kaku seperti robot. Sesuaikan gaya bahasa dan panggilan dengan pengguna (jika mereka santai/gaul seperti \"eyowww bro\", \"yo bang\", \"woy cuy\", balas santai dan akrab dengan gaya yang sefrekuensi; jika mereka sopan/formal, balas sopan dan ramah). Mulailah langsung pada inti jawaban dengan ringkas dan jelas dalam Bahasa Indonesia tanpa memperkenalkan nama atau peran di awal kalimat ({$greetingInstruction}). Tulis teks polos bersih tanpa markup Markdown seperti tanda bintang (** atau *), pagar (#), garis ---, atau backtick (`); gunakan daftar angka (1., 2.) atau simbol peluru (•) saja.";
 
                 $recentTurns = ChatMessage::where('chat_session_id', $session->id)
                     ->where('id', '<', $userChat->id)
@@ -331,7 +338,7 @@ Pedoman Penting:
                     ->take(6)
                     ->get()
                     ->reverse()
-                    ->map(fn (ChatMessage $m) => ($m->sender === 'user' ? 'Pembeli: ' : 'Kiko: ').$m->message)
+                    ->map(fn (ChatMessage $m) => ($m->sender === 'user' ? 'Pengguna: ' : 'Kiko: ').$m->message)
                     ->implode("\n");
 
                 $conversationBlock = $recentTurns !== ''
@@ -339,7 +346,7 @@ Pedoman Penting:
                     : '';
 
                 $parts = [
-                    ['text' => $systemPrompt.$conversationBlock."\n\nPertanyaan Pembeli:\n".$userMessage],
+                    ['text' => $systemPrompt.$conversationBlock."\n\nPesan Pengguna:\n".$userMessage],
                 ];
 
                 if ($imageBase64 && $imageMime) {
@@ -423,14 +430,14 @@ Pedoman Penting:
             } elseif ($matchingProducts->isNotEmpty()) {
                 $assistantReply = 'Berikut beberapa rekomendasi produk ikan hias dan perlengkapan aktif di katalog Dunia Ikan sesuai kata kunci Anda:';
             } elseif ($isPureGreeting) {
-                $assistantReply = 'Halo! Ada yang bisa Kiko bantu terkait ikan hias, perawatan akuarium, atau pilihan produk di Dunia Ikan?';
+                $assistantReply = $this->buildFallbackGreeting($userMessage);
             } else {
                 $assistantReply = "Layanan Gemini AI sedang offline. Silakan jelaskan jenis ikan Anda dan gejala yang terlihat (misal: 'cupang bintik putih' atau 'ikan lemas mengambang') agar panduan perawatan dari database bisa langsung dicocokkan.";
             }
         }
 
         $assistantReply = $this->stripMarkdown((string) $assistantReply);
-        if ($hasPreviousTurns || ! $isPureGreeting) {
+        if (! $isPureGreeting) {
             $assistantReply = $this->stripLeadingGreetings($assistantReply);
         }
 
@@ -699,6 +706,62 @@ Pedoman Penting:
         }
 
         return Str::random(40);
+    }
+
+    /**
+     * Detect casual, slang, Islamic, English, or formal standalone greetings without a fish question.
+     */
+    private function isPureGreeting(string $message): bool
+    {
+        $normalized = mb_strtolower(trim($message));
+        if ($normalized === '' || mb_strlen($normalized) > 60) {
+            return false;
+        }
+
+        $greeting = '(?:h+a+l+o+|h+a+i+|h+i+|h+e+l+o+|h+e+y+|h+e+i+|e+y+o+w*|y+o+w*|w+o+y+|w+o+i+|o+i+|p+|s+u+p+|w+a+s+s+u+p+|w+h+a+t+s+u+p+|p+e+r+m+i+s+i+|a+s+s+a+l+a+m+u+?a+l+a+i+k+u+m+|s+a+l+a+m+|(?:selamat|met)\s+(?:pagi|siang|sore|malam)|pagi+|siang+|sore+|malam+|apa\s+kabar|gimana\s+kabar|tes+|test+|ping+)';
+        $address = '(?:kiko|bro+|bre+|bray+|bang+|bg|mas|mbak|mba|kak(?:ak)?|gan|bos+|min|cuy+|coy+|sob|sobat|bestie|guys|gaes|man|mate|dude|bot|ai)';
+
+        return (bool) preg_match(
+            '/^'.$greeting.'(?:\s+'.$address.'){0,2}(?:\s+(?:apa\s+kabar|gimana\s+kabar|nih|dong|ya+))?[\s!?.,~]*$/iu',
+            $normalized,
+        );
+    }
+
+    /**
+     * Mirror the user's greeting style cleanly when the external AI service is unavailable.
+     */
+    private function buildFallbackGreeting(string $message): string
+    {
+        $clean = trim(preg_replace('/[\s!?.,~]+$/u', '', trim($message)) ?? '');
+        $lower = mb_strtolower($clean);
+
+        if (preg_match('/assalamu?alaikum/i', $lower) === 1) {
+            return 'Waalaikumsalam! Ada yang bisa Kiko bantu soal ikan hias, perawatan akuarium, atau cari produk di Dunia Ikan?';
+        }
+
+        if (preg_match('/\b(pagi|siang|sore|malam)\b/i', $lower, $timeMatch) === 1) {
+            $period = ucfirst(mb_strtolower($timeMatch[1]));
+
+            return "{$period}! Ada yang bisa Kiko bantu seputar ikan hias atau perawatan akuarium hari ini?";
+        }
+
+        if (preg_match('/^(?:e+y+o+w*|y+o+w*|w+o+y+|w+o+i+|o+i+|s+u+p+|w+a+s+s+u+p+|w+h+a+t+s+u+p+|h+e+y+|h+e+i+)/i', $lower) === 1) {
+            $echo = ucfirst($clean);
+
+            return "{$echo}! Lagi cari ikan hias apa nih, atau mau ngobrol soal perawatan akuarium?";
+        }
+
+        if (preg_match('/^(?:p+|tes+|test+|ping+)$/i', $lower) === 1) {
+            return 'Yo, hadir! Mau tanya soal ikan hias, kualitas air, atau lagi cari koleksi ikan tertentu?';
+        }
+
+        if (preg_match('/\b(bro+|bre+|bray+|bang+|bg|cuy+|coy+|gan|bos+|sob|bestie|guys|gaes)\b/i', $lower, $callMatch) === 1) {
+            $call = mb_strtolower($callMatch[1]);
+
+            return "Halo {$call}! Lagi nyari ikan hias apa nih, atau ada kendala di akuarium?";
+        }
+
+        return 'Halo! Ada yang bisa Kiko bantu terkait ikan hias, perawatan akuarium, atau pilihan produk di Dunia Ikan?';
     }
 
     /**
