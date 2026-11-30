@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Check, Minus, Plus, Search, X } from '@/Components/Icons';
+import { MessageSquare, Minus, Plus, Search, X } from '@/Components/Icons';
 import { useLanguage } from '@/lib/i18n';
 
 const FAQ_GROUPS = [
@@ -470,10 +470,38 @@ export default function FaqSection() {
             </div>
 
             {/* 3. FULL-WIDTH HORIZONTAL STANDING KIKO AI INTRO BANNER */}
-            <div className="group mt-10 sm:mt-12 rounded-2xl bg-gradient-to-r from-[#f0f9fd] via-white to-[#e6f4fa]/80 dark:from-[#101c36] dark:via-[#0e172c] dark:to-[#14335D]/55 border border-[#005A9D]/15 dark:border-[#60C2E6]/20 px-6 sm:px-8 lg:px-10 py-6 sm:py-7">
-                <div className="flex flex-col md:flex-row items-center gap-6 lg:gap-9">
+            <div className="group relative mt-10 sm:mt-12 overflow-hidden rounded-[26px] bg-gradient-to-r from-[#CBEBFF] via-[#E6F5FF] to-[#CBEBFF] dark:from-[#0C1D3B] dark:via-[#0E2342] dark:to-[#132E56] border border-[#9FD7F7] dark:border-[#1F4172] px-5 sm:px-8 xl:px-10 py-7 sm:py-8">
+                {/* Real transparent water splash wave asset (top-right edge, softly masked into banner gradient) */}
+                <img
+                    src="/images/kiko/water-wave-accent.webp"
+                    alt=""
+                    aria-hidden="true"
+                    width={640}
+                    height={333}
+                    loading="lazy"
+                    decoding="async"
+                    style={{
+                        WebkitMaskImage: 'linear-gradient(to left, rgba(0,0,0,1) 38%, rgba(0,0,0,0) 100%)',
+                        maskImage: 'linear-gradient(to left, rgba(0,0,0,1) 38%, rgba(0,0,0,0) 100%)',
+                    }}
+                    className="pointer-events-none absolute -top-4 -right-6 w-[230px] sm:w-[340px] xl:w-[410px] h-auto object-contain opacity-55 dark:opacity-25 select-none"
+                />
+
+                {/* Real translucent water bubbles asset (left edge framing Kiko) */}
+                <img
+                    src="/images/kiko/water-bubbles.webp"
+                    alt=""
+                    aria-hidden="true"
+                    width={320}
+                    height={252}
+                    loading="lazy"
+                    decoding="async"
+                    className="pointer-events-none absolute -top-2 -left-4 w-44 sm:w-56 xl:w-64 h-auto object-contain opacity-70 dark:opacity-25 select-none"
+                />
+
+                <div className="relative z-10 grid grid-cols-1 md:grid-cols-[152px_minmax(0,1fr)] xl:grid-cols-[172px_minmax(0,1fr)_auto] items-center gap-6 md:gap-x-7 md:gap-y-5 xl:gap-x-9">
                     {/* Standing Kiko Mascot */}
-                    <div className="shrink-0 flex flex-col items-center">
+                    <div className="relative flex flex-col items-center justify-self-center md:row-span-2 xl:row-span-1">
                         <img
                             src="/images/kiko/standing.webp"
                             alt={pick('Maskot Kiko berdiri menyapa pengguna Dunia Ikan', 'Standing Kiko mascot waving hello')}
@@ -481,53 +509,73 @@ export default function FaqSection() {
                             height={367}
                             loading="lazy"
                             decoding="async"
-                            className="w-32 sm:w-36 lg:w-40 h-auto object-contain select-none transition-transform duration-300 group-hover:-translate-y-1 drop-shadow-[0_12px_18px_rgba(20,51,93,0.14)]"
+                            className="relative z-10 w-28 sm:w-32 md:w-36 xl:w-40 h-auto object-contain select-none motion-safe:transition-transform motion-safe:duration-300 group-hover:-translate-y-1"
                         />
                         <span
                             aria-hidden="true"
-                            className="mt-0.5 block h-2 w-24 rounded-full bg-[#14335D]/10 dark:bg-black/40 blur-[2px]"
+                            className="relative z-0 -mt-1.5 block h-3 w-28 rounded-full dark:opacity-90"
+                            style={{
+                                background:
+                                    'radial-gradient(ellipse at center, rgba(20,51,93,0.22) 0%, rgba(20,51,93,0) 72%)',
+                            }}
                         />
                     </div>
 
-                    {/* Intro Copy + Capability Highlights */}
-                    <div className="flex-1 min-w-0 text-center md:text-left">
-                        <h3 className="text-lg sm:text-xl font-bold tracking-[-0.02em] text-[#14335D] dark:text-white">
+                    {/* Editorial Copy + 3 Real 3D Domain Capability Callouts */}
+                    <div className="min-w-0 text-center md:text-left">
+                        <h3 className="font-['Montserrat',sans-serif] text-[20px] sm:text-[28px] xl:text-[34px] font-extrabold tracking-[-0.025em] leading-[1.14] text-balance text-[#14335D] dark:text-white">
                             {pick('Kenalan dengan Kiko AI', 'Meet Kiko AI')}
                         </h3>
-                        <p className="mt-1.5 max-w-2xl text-xs sm:text-[13.5px] leading-relaxed text-slate-600 dark:text-slate-300">
+                        <p className="mt-2.5 mx-auto md:mx-0 max-w-[56ch] text-[13.5px] sm:text-[15px] leading-relaxed text-[#1E3F66] dark:text-[#D6E6F7]">
                             {pick(
-                                'Asisten pintar Dunia Ikan yang siap menemani Anda memilih ikan hias, mengecek parameter air, dan membaca gejala awal kesehatan ikan.',
-                                "Dunia Ikan's smart assistant ready to help you choose ornamental fish, check water parameters, and review early fish health signs.",
+                                'Asisten Dunia Ikan yang siap menemani Anda memilih ikan hias, mengecek parameter air, dan membaca gejala awal kesehatan ikan.',
+                                "Dunia Ikan's assistant ready to help you choose ornamental fish, check water parameters, and review early fish health signs.",
                             )}
                         </p>
 
-                        <ul className="mt-4 flex flex-wrap justify-center md:justify-start gap-x-5 gap-y-2 text-xs font-medium text-[#14335D] dark:text-slate-200">
+                        <ul className="mt-5 mx-auto md:mx-0 max-w-xs sm:max-w-none grid grid-cols-1 sm:grid-cols-3 gap-x-5 gap-y-3 text-left">
                             {[
-                                pick('Panduan awal perawatan & kualitas air', 'Early care tips & water quality checks'),
-                                pick('Rekomendasi ikan sesuai stok aktif', 'In-stock ornamental fish suggestions'),
-                                pick('Bisa kirim foto kondisi ikan langsung', 'Send a fish photo for quick guidance'),
-                            ].map((point) => (
-                                <li key={point} className="inline-flex items-center gap-2">
-                                    <span
+                                {
+                                    icon: '/images/kiko/icon-thermometer.webp',
+                                    text: pick('Panduan awal perawatan & kualitas air', 'Early care tips & water quality checks'),
+                                },
+                                {
+                                    icon: '/images/kiko/icon-fish.webp',
+                                    text: pick('Rekomendasi ikan sesuai stok aktif', 'In-stock ornamental fish suggestions'),
+                                },
+                                {
+                                    icon: '/images/kiko/icon-camera.webp',
+                                    text: pick('Bisa kirim foto kondisi ikan langsung', 'Send a fish photo for quick guidance'),
+                                },
+                            ].map(({ icon, text }) => (
+                                <li key={text} className="flex items-center gap-2.5">
+                                    <img
+                                        src={icon}
+                                        alt=""
                                         aria-hidden="true"
-                                        className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#005A9D]/12 text-[#005A9D] dark:bg-[#60C2E6]/20 dark:text-[#A1E1EF]"
-                                    >
-                                        <Check className="h-2.5 w-2.5" strokeWidth={2.5} />
+                                        width={36}
+                                        height={36}
+                                        loading="lazy"
+                                        decoding="async"
+                                        className="h-8 w-8 sm:h-9 sm:w-9 shrink-0 object-contain select-none"
+                                    />
+                                    <span className="text-[12.5px] sm:text-[13px] font-semibold leading-snug text-[#14335D] dark:text-[#E6F2FF]">
+                                        {text}
                                     </span>
-                                    <span>{point}</span>
                                 </li>
                             ))}
                         </ul>
                     </div>
 
-                    {/* Primary Chat CTA */}
-                    <div className="shrink-0 w-full md:w-auto">
+                    {/* Primary Chat CTA Pill */}
+                    <div className="w-full md:w-auto md:col-start-2 md:justify-self-start xl:col-start-3 xl:justify-self-end">
                         <button
                             type="button"
                             onClick={handleOpenChat}
-                            className="w-full md:w-auto min-h-[44px] whitespace-nowrap rounded-xl bg-[#005A9D] hover:bg-[#00477C] dark:bg-[#60C2E6] dark:hover:bg-[#A1E1EF] px-6 py-2.5 text-xs sm:text-[13px] font-semibold text-white dark:text-[#0b1324] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005A9D] dark:focus-visible:ring-[#60C2E6]"
+                            className="inline-flex w-full md:w-auto min-h-[48px] items-center justify-center gap-2.5 whitespace-nowrap rounded-full bg-[#14335D] hover:bg-[#0D2444] dark:bg-[#60C2E6] dark:hover:bg-[#8AD6F0] px-7 py-3 text-[13.5px] sm:text-sm font-bold text-white dark:text-[#081529] shadow-[0_10px_24px_-8px_rgba(20,51,93,0.45)] dark:shadow-[0_10px_24px_-8px_rgba(0,0,0,0.45)] transition-[background-color,transform] duration-200 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#14335D] focus-visible:ring-offset-2 focus-visible:ring-offset-[#E6F5FF] dark:focus-visible:ring-[#60C2E6] dark:focus-visible:ring-offset-[#0E2342]"
                         >
-                            {pick('Coba Chat dengan Kiko', 'Chat with Kiko')}
+                            <span>{pick('Coba Chat dengan Kiko', 'Chat with Kiko')}</span>
+                            <MessageSquare className="h-[18px] w-[18px] shrink-0" strokeWidth={2} />
                         </button>
                     </div>
                 </div>
