@@ -898,6 +898,57 @@ export default function ChatbotWidget({ isOpen, onOpen, onClose, hideTrigger = f
                                                     )
                                                 )}
 
+                                                {Array.isArray(msg.reference_images) &&
+                                                    msg.reference_images.length > 0 && (
+                                                        <div className="mt-3 space-y-2 border-t border-slate-200 dark:border-neutral-700/60 pt-2.5">
+                                                            <p className="text-[11px] font-bold text-[#14335D] dark:text-cyan-300">
+                                                                {pick('Foto referensi asli', 'Real reference photos')}
+                                                            </p>
+                                                            <div
+                                                                className={`grid gap-2 ${
+                                                                    msg.reference_images.length === 1
+                                                                        ? 'grid-cols-1'
+                                                                        : 'grid-cols-2'
+                                                                }`}
+                                                            >
+                                                                {msg.reference_images.map((img, idx) => (
+                                                                    <a
+                                                                        key={`${img.url}-${idx}`}
+                                                                        href={img.full_url || img.url}
+                                                                        target="_blank"
+                                                                        rel="noopener noreferrer"
+                                                                        className={`group/ref relative block overflow-hidden rounded-xl border border-slate-200/80 dark:border-slate-700/70 bg-slate-100 dark:bg-[#0b1529] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005A9D] ${
+                                                                            msg.reference_images.length === 3 && idx === 0
+                                                                                ? 'col-span-2'
+                                                                                : ''
+                                                                        }`}
+                                                                    >
+                                                                        <img
+                                                                            src={img.url}
+                                                                            alt={img.title || pick('Foto ikan referensi', 'Reference fish photo')}
+                                                                            loading="lazy"
+                                                                            decoding="async"
+                                                                            className={`w-full object-cover transition-transform duration-300 group-hover/ref:scale-105 ${
+                                                                                msg.reference_images.length === 1 ||
+                                                                                (msg.reference_images.length === 3 && idx === 0)
+                                                                                    ? 'h-40'
+                                                                                    : 'h-28'
+                                                                            }`}
+                                                                        />
+                                                                        <div className="flex items-center justify-between gap-1.5 px-2 py-1 bg-white/95 dark:bg-[#0e1b33]/95 border-t border-slate-200/70 dark:border-slate-700/60">
+                                                                            <span className="truncate text-[10px] font-semibold text-slate-700 dark:text-slate-200">
+                                                                                {img.title || pick('Referensi ikan', 'Fish reference')}
+                                                                            </span>
+                                                                            <span className="shrink-0 text-[9.5px] font-bold text-[#005A9D] dark:text-[#60C2E6]">
+                                                                                {img.source || 'Web'}
+                                                                            </span>
+                                                                        </div>
+                                                                    </a>
+                                                                ))}
+                                                            </div>
+                                                        </div>
+                                                    )}
+
                                                 {msg.fish_guides &&
                                                     msg.fish_guides.length >
                                                         0 && (

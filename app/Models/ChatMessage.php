@@ -16,12 +16,14 @@ class ChatMessage extends Model
         'sender',
         'message',
         'image_path',
+        'reference_images',
         'recommended_products',
     ];
 
     protected function casts(): array
     {
         return [
+            'reference_images' => 'array',
             'recommended_products' => 'array',
         ];
     }

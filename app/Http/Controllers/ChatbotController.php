@@ -8,6 +8,7 @@ use App\Models\FishGuide;
 use App\Models\Product;
 use App\Models\User;
 use App\Services\KikoImageGenerator;
+use App\Services\KikoImageSearch;
 use App\Support\MediaStorage;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -20,7 +21,10 @@ use Illuminate\Support\Str;
 
 class ChatbotController extends Controller
 {
-    public function __construct(public KikoImageGenerator $imageGenerator) {}
+    public function __construct(
+        public KikoImageGenerator $imageGenerator,
+        public KikoImageSearch $imageSearch,
+    ) {}
 
     public function listSessions(Request $request): JsonResponse
     {
@@ -250,6 +254,7 @@ class ChatbotController extends Controller
 
         $isPureGreeting = $this->isPureGreeting($userMessage);
         $isImageRequest = $imagePath === null && $this->imageGenerator->isImageRequest($userMessage);
+        $isPhotoSearchRequest = $imagePath === null && ! $isImageRequest && $this->imageSearch->isPhotoSearchRequest($userMessage);
 
         // Skip catalog/guide substring lookups on pure greetings or image requests so short words never trigger false matches.
         if ($isPureGreeting || $isImageRequest) {
@@ -314,7 +319,12 @@ class ChatbotController extends Controller
         $model = config('services.gemini.model', 'gemini-3.5-flash-lite');
         $assistantReply = null;
         $assistantImagePath = null;
+        $referenceImages = [];
         $isFallback = false;
+
+        if ($isPhotoSearchRequest) {
+            $referenceImages = $this->imageSearch->search($userMessage, $apiKey, $model, 3);
+        }
 
         if ($isImageRequest) {
             $imageRateKey = 'kiko-image:'.($user ? 'u:'.$user->id : 'ip:'.$request->ip());
@@ -354,12 +364,16 @@ class ChatbotController extends Controller
                     $greetingInstruction = 'langsung jawab ke intinya sesuai gaya bahasa pengguna (santai kalau mereka santai, sopan kalau mereka formal) tanpa basa-basi pembuka yang kaku';
                 }
 
+                $photoSearchNote = $referenceImages !== []
+                    ? "\n4. Foto referensi asli sudah otomatis dilampirkan di bawah jawabanmu. Jelaskan singkat (2-3 kalimat ramah) ciri khas atau info menarik tentang ikan/topik yang diminta tanpa mengatakan kamu tidak bisa menampilkan gambar."
+                    : '';
+
                 $systemPrompt = "Konteks peran: Kamu adalah Kiko, teman ngobrol dan asisten pehobi ikan hias di Dunia Ikan yang membantu soal perawatan ikan hias, akuarium, dan pilihan produk.
 Pedoman Penting:
 1. Konsultasi kesehatan ikan: Jawaban hanya berisi kemungkinan awal dan hal yang perlu diperiksa (kualitas air, suhu, pH, aerasi). BUKAN diagnosis pasti dokter hewan. Jangan meresepkan obat kimia keras atau dosis berbahaya. Untuk gejala berat atau ikan lemas parah, sarankan bantuan ahli kesehatan hewan.
 2. Gunakan informasi panduan resmi database berikut jika relevan:
 {$guidesContext}
-3. Gaya jawaban: Bersikaplah luwes, hangat, dan tidak kaku seperti robot. Sesuaikan gaya bahasa dan panggilan dengan pengguna (jika mereka santai/gaul seperti \"eyowww bro\", \"yo bang\", \"woy cuy\", balas santai dan akrab dengan gaya yang sefrekuensi; jika mereka sopan/formal, balas sopan dan ramah). Mulailah langsung pada inti jawaban dengan ringkas dan jelas dalam Bahasa Indonesia tanpa memperkenalkan nama atau peran di awal kalimat ({$greetingInstruction}). Tulis teks polos bersih tanpa markup Markdown seperti tanda bintang (** atau *), pagar (#), garis ---, atau backtick (`); gunakan daftar angka (1., 2.) atau simbol peluru (•) saja.";
+3. Gaya jawaban: Bersikaplah luwes, hangat, dan tidak kaku seperti robot. Sesuaikan gaya bahasa dan panggilan dengan pengguna (jika mereka santai/gaul seperti \"eyowww bro\", \"yo bang\", \"woy cuy\", balas santai dan akrab dengan gaya yang sefrekuensi; jika mereka sopan/formal, balas sopan dan ramah). Mulailah langsung pada inti jawaban dengan ringkas dan jelas dalam Bahasa Indonesia tanpa memperkenalkan nama atau peran di awal kalimat ({$greetingInstruction}). Tulis teks polos bersih tanpa markup Markdown seperti tanda bintang (** atau *), pagar (#), garis ---, atau backtick (`); gunakan daftar angka (1., 2.) atau simbol peluru (•) saja.{$photoSearchNote}";
 
                 $recentTurns = ChatMessage::where('chat_session_id', $session->id)
                     ->where('id', '<', $userChat->id)
@@ -456,6 +470,8 @@ Pedoman Penting:
                     $assistantReply .= "• Penanganan awal: {$g->care_instructions}\n\n";
                 }
                 $assistantReply .= '(Catatan: Ini adalah pertolongan pertama, pastikan segera cek parameter air seperti suhu dan amonia).';
+            } elseif ($referenceImages !== []) {
+                $assistantReply = 'Ini beberapa foto referensi asli yang Kiko temukan buatmu! Klik fotonya kalau mau lihat ukuran penuh ya.';
             } elseif ($matchingProducts->isNotEmpty()) {
                 $assistantReply = 'Berikut beberapa rekomendasi produk ikan hias dan perlengkapan aktif di katalog Dunia Ikan sesuai kata kunci Anda:';
             } elseif ($isPureGreeting) {
@@ -493,6 +509,7 @@ Pedoman Penting:
             'sender' => 'assistant',
             'message' => $assistantReply,
             'image_path' => $assistantImagePath,
+            'reference_images' => $referenceImages !== [] ? $referenceImages : null,
             'recommended_products' => $recommendedProductsData,
         ]);
 
@@ -511,6 +528,7 @@ Pedoman Penting:
             'user_message' => $userChat,
             'assistant_message' => $assistantChat->load('fishGuides'),
             'matching_guides' => $matchingGuides,
+            'reference_images' => $referenceImages,
             'recommended_products' => $recommendedProductsData,
             'is_fallback' => $isFallback,
             'sessions_count' => $this->countOwnedSessions($request, $user),
