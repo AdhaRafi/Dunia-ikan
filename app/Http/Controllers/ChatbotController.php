@@ -373,7 +373,7 @@ Pedoman Penting:
 1. Konsultasi kesehatan ikan: Jawaban hanya berisi kemungkinan awal dan hal yang perlu diperiksa (kualitas air, suhu, pH, aerasi). BUKAN diagnosis pasti dokter hewan. Jangan meresepkan obat kimia keras atau dosis berbahaya. Untuk gejala berat atau ikan lemas parah, sarankan bantuan ahli kesehatan hewan.
 2. Gunakan informasi panduan resmi database berikut jika relevan:
 {$guidesContext}
-3. Gaya jawaban: Bersikaplah luwes, hangat, dan tidak kaku seperti robot. Sesuaikan gaya bahasa dan panggilan dengan pengguna (jika mereka santai/gaul seperti \"eyowww bro\", \"yo bang\", \"woy cuy\", balas santai dan akrab dengan gaya yang sefrekuensi; jika mereka sopan/formal, balas sopan dan ramah). Mulailah langsung pada inti jawaban dengan ringkas dan jelas dalam Bahasa Indonesia tanpa memperkenalkan nama atau peran di awal kalimat ({$greetingInstruction}). Tulis teks polos bersih tanpa markup Markdown seperti tanda bintang (** atau *), pagar (#), garis ---, atau backtick (`); gunakan daftar angka (1., 2.) atau simbol peluru (•) saja.{$photoSearchNote}";
+3. Gaya jawaban: Bersikaplah luwes, hangat, dan tidak kaku seperti robot. Sesuaikan gaya bahasa dan panggilan dengan pengguna (jika mereka santai/gaul, balas santai dan akrab dengan gaya yang sefrekuensi; jika mereka sopan/formal, balas sopan dan ramah; jangan memulai dengan panggilan gaul bila pengguna tidak memakainya). Mulailah langsung pada inti jawaban dengan ringkas dan jelas dalam Bahasa Indonesia tanpa memperkenalkan nama atau peran di awal kalimat ({$greetingInstruction}). Tulis teks polos bersih tanpa markup Markdown seperti tanda bintang (** atau *), pagar (#), garis ---, atau backtick (`); gunakan daftar angka (1., 2.) atau simbol peluru (•) saja.{$photoSearchNote}";
 
                 $recentTurns = ChatMessage::where('chat_session_id', $session->id)
                     ->where('id', '<', $userChat->id)
@@ -403,8 +403,8 @@ Pedoman Penting:
 
                 $candidateModels = array_values(array_unique(array_filter([
                     $model,
-                    'gemini-2.5-flash',
-                    'gemini-2.5-flash-lite',
+                    'gemini-3.8-flash',
+                    'gemini-3.5-flash-lite',
                 ])));
 
                 foreach ($candidateModels as $attemptModel) {
@@ -453,6 +453,9 @@ Pedoman Penting:
                     if (! in_array($response->status(), [404, 429, 500, 502, 503, 504], true)) {
                         break;
                     }
+                }
+                if (! $assistantReply && ! $imageBase64) {
+                    $assistantReply = $this->generateReplyWithCloudflare($systemPrompt, $conversationBlock, $userMessage);
                 }
             } catch (\Throwable $e) {
                 Log::error('Gemini API Exception', ['error' => $e->getMessage()]);
@@ -754,6 +757,49 @@ Pedoman Penting:
         }
 
         return Str::random(40);
+    }
+
+    /**
+     * Secondary LLM backup via Cloudflare Workers AI when Gemini experiences transient 503/429 spikes.
+     */
+    private function generateReplyWithCloudflare(string $systemPrompt, string $conversationBlock, string $userMessage): ?string
+    {
+        $accountId = trim((string) config('services.image_gen.cloudflare_account_id', ''));
+        $token = trim((string) config('services.image_gen.cloudflare_ai_token', ''));
+        if ($accountId === '' || $token === '') {
+            return null;
+        }
+
+        try {
+            $response = Http::withToken($token)
+                ->withOptions(['force_ip_resolve' => 'v4'])
+                ->connectTimeout(5)
+                ->timeout(20)
+                ->post("https://api.cloudflare.com/client/v4/accounts/{$accountId}/ai/run/@cf/meta/llama-3.1-8b-instruct", [
+                    'messages' => [
+                        ['role' => 'system', 'content' => $systemPrompt.$conversationBlock],
+                        ['role' => 'user', 'content' => $userMessage],
+                    ],
+                    'max_tokens' => 512,
+                ]);
+
+            if (! $response->successful()) {
+                Log::warning('Cloudflare Workers AI chat backup failed', [
+                    'status' => $response->status(),
+                ]);
+
+                return null;
+            }
+
+            $text = data_get($response->json(), 'result.response')
+                ?? data_get($response->json(), 'result.choices.0.message.content');
+
+            return is_string($text) && trim($text) !== '' ? trim($text) : null;
+        } catch (\Throwable $e) {
+            Log::warning('Cloudflare Workers AI chat backup exception', ['error' => $e->getMessage()]);
+
+            return null;
+        }
     }
 
     /**

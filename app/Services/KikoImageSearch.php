@@ -166,7 +166,7 @@ class KikoImageSearch
 
         if ($geminiApiKey) {
             try {
-                $model = $geminiModel ?: 'gemini-2.5-flash-lite';
+                $model = $geminiModel ?: 'gemini-3.5-flash-lite';
                 $payload = [
                     'contents' => [[
                         'role' => 'user',
