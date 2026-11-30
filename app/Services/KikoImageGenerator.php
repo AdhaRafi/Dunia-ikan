@@ -247,7 +247,7 @@ class KikoImageGenerator
     {
         $encoded = rawurlencode(Str::limit($prompt, 380, ''));
         $seed = random_int(1, 999_999);
-        $url = "https://image.pollinations.ai/prompt/{$encoded}?width=768&height=768&model=flux&nologo=true&seed={$seed}";
+        $url = "https://image.pollinations.ai/prompt/{$encoded}?width=768&height=768&nologo=true&seed={$seed}";
 
         try {
             $response = Http::withHeaders([
