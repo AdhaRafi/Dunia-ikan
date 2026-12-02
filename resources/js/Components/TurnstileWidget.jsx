@@ -24,6 +24,16 @@ function loadTurnstileScript() {
             if (existing) {
                 if (window.turnstile) {
                     resolve(window.turnstile);
+                } else {
+                    existing.addEventListener('load', () => resolve(window.turnstile), { once: true });
+                    existing.addEventListener(
+                        'error',
+                        () => {
+                            turnstileScriptPromise = null;
+                            reject(new Error('Unable to load Turnstile script'));
+                        },
+                        { once: true },
+                    );
                 }
                 return;
             }

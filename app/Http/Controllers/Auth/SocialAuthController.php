@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class SocialAuthController extends Controller
@@ -233,11 +234,23 @@ class SocialAuthController extends Controller
                 'grant_type' => 'authorization_code',
             ];
 
+            $http = Http::withOptions(['force_ip_resolve' => 'v4'])
+                ->connectTimeout(5)
+                ->timeout(10);
+
             $tokenResponse = $config['token_method'] === 'post'
-                ? Http::asForm()->timeout(10)->post($config['token_url'], $tokenPayload)
-                : Http::timeout(10)->get($config['token_url'], $tokenPayload);
+                ? $http->asForm()->post($config['token_url'], $tokenPayload)
+                : $http->get($config['token_url'], $tokenPayload);
 
             if (! $tokenResponse->ok()) {
+                Log::warning('Social OAuth token exchange failed.', [
+                    'provider' => $config['label'],
+                    'status' => $tokenResponse->status(),
+                    'error' => $tokenResponse->json('error'),
+                    'error_description' => $tokenResponse->json('error_description'),
+                    'redirect_uri' => $credentials['redirect'],
+                ]);
+
                 return null;
             }
 
@@ -246,18 +259,30 @@ class SocialAuthController extends Controller
                 return null;
             }
 
-            $profileResponse = Http::withToken($accessToken)
+            $profileResponse = Http::withOptions(['force_ip_resolve' => 'v4'])
+                ->withToken($accessToken)
+                ->connectTimeout(5)
                 ->timeout(10)
                 ->get($config['userinfo_url'], $config['userinfo_params']);
 
             if (! $profileResponse->ok()) {
+                Log::warning('Social OAuth profile fetch failed.', [
+                    'provider' => $config['label'],
+                    'status' => $profileResponse->status(),
+                ]);
+
                 return null;
             }
 
             $data = $profileResponse->json();
 
             return is_array($data) ? $data : null;
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            Log::warning('Social OAuth request exception.', [
+                'provider' => $config['label'],
+                'error' => $e->getMessage(),
+            ]);
+
             return null;
         }
     }

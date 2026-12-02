@@ -59,7 +59,9 @@ class TurnstileVerifier
         }
 
         try {
-            $response = Http::asForm()
+            $response = Http::withOptions(['force_ip_resolve' => 'v4'])
+                ->asForm()
+                ->connectTimeout(5)
                 ->timeout(10)
                 ->post(self::VERIFY_URL, [
                     'secret' => $this->secretKey(),
@@ -68,6 +70,11 @@ class TurnstileVerifier
                 ]);
 
             if (! $response->successful()) {
+                Log::warning('Cloudflare Turnstile siteverify HTTP error.', [
+                    'action' => $expectedAction,
+                    'status' => $response->status(),
+                ]);
+
                 $this->throwVerificationError($errorKey);
             }
 
@@ -93,6 +100,13 @@ class TurnstileVerifier
         $hostnameMatches = $hostname !== '' && in_array($hostname, $allowedHostnames, true);
 
         if (! $isSuccess || ! $actionMatches || ! $hostnameMatches) {
+            Log::warning('Cloudflare Turnstile verification rejected.', [
+                'expected_action' => $expectedAction,
+                'received_action' => $payload['action'] ?? null,
+                'received_hostname' => $hostname,
+                'error_codes' => $payload['error-codes'] ?? [],
+            ]);
+
             $this->throwVerificationError($errorKey);
         }
     }

@@ -42,10 +42,10 @@ export default function AppLayout({ children, hideChatFab = false }) {
     }, [darkMode]);
 
     useEffect(() => {
-        if (flash?.success || flash?.error) {
+        if (flash?.success || flash?.error || flash?.info) {
             setShowFlash(true);
         }
-    }, [flash?.success, flash?.error]);
+    }, [flash?.success, flash?.error, flash?.info]);
 
     const openChat = () => {
         setChatMounted(true);
@@ -191,13 +191,29 @@ export default function AppLayout({ children, hideChatFab = false }) {
             )}
 
             {/* Flash Messages */}
-            {showFlash && (flash?.success || flash?.error) && (
-                <div className="px-4 sm:px-6 lg:px-8 pt-4 w-full max-w-6xl mx-auto">
+            {showFlash && (flash?.success || flash?.error || flash?.info) && (
+                <div className="px-4 sm:px-6 lg:px-8 pt-4 w-full max-w-6xl mx-auto space-y-2">
                     {flash.success && (
                         <div className="flex items-center justify-between gap-4 rounded-xl bg-[#00696D] px-4 py-3 text-xs font-bold text-white shadow-md">
                             <span className="flex items-center gap-2">
                                 <Check className="h-4 w-4 shrink-0 text-[#C0ECB8]" />
                                 {flash.success}
+                            </span>
+                            <button
+                                type="button"
+                                onClick={() => setShowFlash(false)}
+                                className="p-1 text-white/80 hover:text-white"
+                                aria-label="Tutup pesan"
+                            >
+                                <X className="h-4 w-4" />
+                            </button>
+                        </div>
+                    )}
+                    {flash.info && (
+                        <div className="flex items-center justify-between gap-4 rounded-xl bg-[#005A9D] px-4 py-3 text-xs font-bold text-white shadow-md">
+                            <span className="flex items-center gap-2">
+                                <AlertTriangle className="h-4 w-4 shrink-0 text-[#C8ECFF]" />
+                                {flash.info}
                             </span>
                             <button
                                 type="button"

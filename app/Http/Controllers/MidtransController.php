@@ -63,30 +63,45 @@ class MidtransController extends Controller
             ? 'https://app.midtrans.com/snap/v1/transactions'
             : 'https://app.sandbox.midtrans.com/snap/v1/transactions';
 
+        $grossAmount = (int) round((float) $order->grand_total);
+        $itemDetails = $order->items->map(function ($item) {
+            return [
+                'id' => (string) $item->product_id,
+                'price' => (int) round((float) $item->price),
+                'quantity' => (int) $item->quantity,
+                'name' => Str::limit($item->product_name, 45),
+            ];
+        })->values();
+
+        $shippingCost = (int) round((float) $order->shipping_cost);
+        if ($shippingCost > 0) {
+            $itemDetails->push([
+                'id' => 'SHIPPING',
+                'price' => $shippingCost,
+                'quantity' => 1,
+                'name' => 'Ongkir Box Oksigen',
+            ]);
+        }
+
         $payload = [
             'transaction_details' => [
                 'order_id' => $order->order_number,
-                'gross_amount' => (int) round((float) $order->grand_total),
+                'gross_amount' => $grossAmount,
             ],
             'customer_details' => [
                 'first_name' => $order->shipping_recipient_name ?: $order->buyer->name,
                 'email' => $order->buyer->email,
                 'phone' => $order->shipping_phone ?: ($order->buyer->phone ?? '08123456789'),
             ],
-            'item_details' => $order->items->map(function ($item) {
-                return [
-                    'id' => (string) $item->product_id,
-                    'price' => (int) round((float) $item->price),
-                    'quantity' => (int) $item->quantity,
-                    'name' => Str::limit($item->product_name, 45),
-                ];
-            })->push([
-                'id' => 'SHIPPING',
-                'price' => (int) round((float) $order->shipping_cost),
-                'quantity' => 1,
-                'name' => 'Ongkir Box Oksigen',
-            ])->values()->toArray(),
+            'callbacks' => [
+                'finish' => route('orders.show', $order->order_number),
+            ],
         ];
+
+        $itemsSum = $itemDetails->sum(fn (array $item): int => $item['price'] * $item['quantity']);
+        if ($itemDetails->isNotEmpty() && $itemsSum === $grossAmount) {
+            $payload['item_details'] = $itemDetails->all();
+        }
 
         try {
             // Force IPv4 in containerized runtimes to avoid IPv6 egress stalls.

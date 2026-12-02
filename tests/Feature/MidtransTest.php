@@ -192,4 +192,76 @@ class MidtransTest extends TestCase
             ->assertStatus(422)
             ->assertJsonPath('message', 'Kunci Midtrans tidak valid atau tidak sesuai dengan mode Sandbox/Production.');
     }
+
+    public function test_snap_payload_sets_finish_callback_omits_mismatched_items_and_shares_info_flash(): void
+    {
+        $buyer = User::where('role', 'buyer')->firstOrFail();
+        $store = Store::firstOrFail();
+        $product = Product::firstOrFail();
+
+        $order = Order::create([
+            'order_number' => 'DI-CB-001',
+            'buyer_id' => $buyer->id,
+            'store_id' => $store->id,
+            'status' => 'pending_payment',
+            'payment_method' => 'midtrans',
+            'payment_status' => 'unpaid',
+            'total_product_amount' => 50000,
+            'shipping_cost' => 0,
+            'grand_total' => 55000,
+            'shipping_recipient_name' => 'Budi Tester',
+            'shipping_phone' => '081234567890',
+            'shipping_city' => 'Bandung',
+            'shipping_address' => 'Jl. Ikan Hias No. 1',
+        ]);
+
+        OrderItem::create([
+            'order_id' => $order->id,
+            'product_id' => $product->id,
+            'product_name' => $product->name,
+            'price' => 50000,
+            'quantity' => 1,
+            'subtotal' => 50000,
+        ]);
+
+        Http::preventStrayRequests();
+        Http::fake([
+            'https://app.sandbox.midtrans.com/snap/v1/transactions' => Http::response([
+                'token' => 'mock-snap-cb-token',
+            ], 201),
+            'https://api.sandbox.midtrans.com/v2/DI-CB-001/status' => Http::response([
+                'transaction_status' => 'pending',
+                'payment_type' => 'qris',
+            ], 200),
+        ]);
+
+        $this->actingAs($buyer)
+            ->postJson("/orders/{$order->order_number}/snap-token")
+            ->assertOk()
+            ->assertJsonPath('snap_token', 'mock-snap-cb-token');
+
+        Http::assertSent(function ($request) use ($order): bool {
+            if ($request->url() !== 'https://app.sandbox.midtrans.com/snap/v1/transactions') {
+                return false;
+            }
+
+            $data = $request->data();
+
+            return ($data['callbacks']['finish'] ?? null) === route('orders.show', $order->order_number)
+                && ! array_key_exists('item_details', $data);
+        });
+
+        $this->actingAs($buyer)
+            ->from("/orders/{$order->order_number}")
+            ->post("/orders/{$order->order_number}/midtrans-status")
+            ->assertRedirect("/orders/{$order->order_number}")
+            ->assertSessionHas('info');
+
+        $this->actingAs($buyer)
+            ->get("/orders/{$order->order_number}")
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('flash.info', 'Transaksi diterima dan menunggu penyelesaian pembayaran di Midtrans.')
+            );
+    }
 }
