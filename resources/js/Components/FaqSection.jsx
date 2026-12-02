@@ -178,6 +178,48 @@ const FAQ_GROUPS = [
     },
 ];
 
+function KikoDuotoneIcon({ name }) {
+    if (name === 'water') {
+        return (
+            <svg viewBox="0 0 256 256" aria-hidden="true" className="h-5 w-5 shrink-0">
+                <g fill="currentColor">
+                    <path
+                        d="M208 144a80 80 0 0 1-160 0c0-72 80-128 80-128s80 56 80 128"
+                        opacity="0.22"
+                    />
+                    <path d="M174 47.75a254.2 254.2 0 0 0-41.45-38.3a8 8 0 0 0-9.18 0A254.2 254.2 0 0 0 82 47.75C54.51 79.32 40 112.6 40 144a88 88 0 0 0 176 0c0-31.4-14.51-64.68-42-96.25M128 216a72.08 72.08 0 0 1-72-72c0-57.23 55.47-105 72-118c16.53 13 72 60.75 72 118a72.08 72.08 0 0 1-72 72m55.89-62.66a57.6 57.6 0 0 1-46.56 46.55a9 9 0 0 1-1.33.11a8 8 0 0 1-1.32-15.89c16.57-2.79 30.63-16.85 33.44-33.45a8 8 0 0 1 15.78 2.68Z" />
+                </g>
+            </svg>
+        );
+    }
+
+    if (name === 'fish') {
+        return (
+            <svg viewBox="0 0 256 256" aria-hidden="true" className="h-5 w-5 shrink-0">
+                <g fill="currentColor">
+                    <path
+                        d="M185.81 167.62c-18 13.9-44.17 23.41-81.68 24.31L80.09 248l-16-56.07L8 175.87l56.07-24c.9-37.49 10.41-63.61 24.31-81.65a44 44 0 0 0 47.82 49.58a44 44 0 0 0 49.61 47.82"
+                        opacity="0.22"
+                    />
+                    <path d="M168 76a12 12 0 1 1-12-12a12 12 0 0 1 12 12m48.72 67.64c-19.37 34.9-55.44 53.76-107.24 56.1l-22 51.41A8 8 0 0 1 80.1 256h-.51a8 8 0 0 1-7.19-5.78l-14.8-51.83l-51.8-14.83a8 8 0 0 1-1-15.05l51.41-22c2.35-51.78 21.21-87.84 56.09-107.22c24.75-13.74 52.74-15.84 71.88-15.18c18.64.64 36 4.27 38.86 6a8 8 0 0 1 2.83 2.83c1.69 2.85 5.33 20.21 6 38.85c.68 19.1-1.41 47.1-15.15 71.85m-55.18 29a52.11 52.11 0 0 1-33.4-44.78a52.09 52.09 0 0 1-44.77-33.39q-10.45 23.79-11.3 57.59a8 8 0 0 1-4.85 7.17l-35.39 15.14l34.45 9.86a8 8 0 0 1 5.49 5.5l9.84 34.44l15.16-35.4a8 8 0 0 1 7.17-4.84q33.77-.81 57.6-11.29m50.88-129.07c-14.15-3-64.1-11-100.3 14.75a81.2 81.2 0 0 0-16 15.07a36 36 0 0 0 39.35 38.44a8 8 0 0 1 8.73 8.73a36 36 0 0 0 38.47 39.34a80.8 80.8 0 0 0 15-16c25.75-36.17 17.75-86.16 14.75-100.33" />
+                </g>
+            </svg>
+        );
+    }
+
+    return (
+        <svg viewBox="0 0 256 256" aria-hidden="true" className="h-5 w-5 shrink-0">
+            <g fill="currentColor">
+                <path
+                    d="M208 64h-32l-16-24H96L80 64H48a16 16 0 0 0-16 16v112a16 16 0 0 0 16 16h160a16 16 0 0 0 16-16V80a16 16 0 0 0-16-16m-80 104a36 36 0 1 1 36-36a36 36 0 0 1-36 36"
+                    opacity="0.22"
+                />
+                <path d="M208 56h-27.72l-13.63-20.44A8 8 0 0 0 160 32H96a8 8 0 0 0-6.65 3.56L75.71 56H48a24 24 0 0 0-24 24v112a24 24 0 0 0 24 24h160a24 24 0 0 0 24-24V80a24 24 0 0 0-24-24m8 136a8 8 0 0 1-8 8H48a8 8 0 0 1-8-8V80a8 8 0 0 1 8-8h32a8 8 0 0 0 6.66-3.56L100.28 48h55.43l13.63 20.44A8 8 0 0 0 176 72h32a8 8 0 0 1 8 8ZM128 88a44 44 0 1 0 44 44a44.05 44.05 0 0 0-44-44m0 72a28 28 0 1 1 28-28a28 28 0 0 1-28 28" />
+            </g>
+        </svg>
+    );
+}
+
 export default function FaqSection() {
     const { pick, isEn } = useLanguage();
     const [activeTopic, setActiveTopic] = useState('all');
@@ -470,8 +512,8 @@ export default function FaqSection() {
             </div>
 
             {/* 3. FULL-WIDTH HORIZONTAL STANDING KIKO AI INTRO BANNER */}
-            <div className="group relative mt-10 sm:mt-12 overflow-hidden rounded-[26px] bg-gradient-to-r from-[#CBEBFF] via-[#E6F5FF] to-[#CBEBFF] dark:from-[#0C1D3B] dark:via-[#0E2342] dark:to-[#132E56] border border-[#9FD7F7] dark:border-[#1F4172] px-5 sm:px-8 xl:px-10 py-7 sm:py-8">
-                {/* Real transparent water splash wave asset (top-right edge, softly masked into banner gradient) */}
+            <div className="group relative mt-10 sm:mt-12 overflow-hidden rounded-[26px] bg-gradient-to-r from-[#CBEBFF] via-[#E6F5FF] to-[#D4EEFF] dark:from-[#0C1D3B] dark:via-[#0E2342] dark:to-[#132E56] border border-[#9FD7F7] dark:border-[#1F4172] px-5 sm:px-8 xl:px-10 py-7 sm:py-8">
+                {/* Grounded water splash rising cleanly from the bottom-right edge (no mid-air cutoff) */}
                 <img
                     src="/images/kiko/water-wave-accent.webp"
                     alt=""
@@ -481,13 +523,13 @@ export default function FaqSection() {
                     loading="lazy"
                     decoding="async"
                     style={{
-                        WebkitMaskImage: 'linear-gradient(to left, rgba(0,0,0,1) 38%, rgba(0,0,0,0) 100%)',
-                        maskImage: 'linear-gradient(to left, rgba(0,0,0,1) 38%, rgba(0,0,0,0) 100%)',
+                        WebkitMaskImage: 'linear-gradient(to left, rgba(0,0,0,0.95) 42%, rgba(0,0,0,0) 100%)',
+                        maskImage: 'linear-gradient(to left, rgba(0,0,0,0.95) 42%, rgba(0,0,0,0) 100%)',
                     }}
-                    className="pointer-events-none absolute -top-4 -right-6 w-[230px] sm:w-[340px] xl:w-[410px] h-auto object-contain opacity-55 dark:opacity-25 select-none"
+                    className="pointer-events-none absolute -bottom-1 -right-4 h-40 sm:h-52 md:h-[96%] xl:h-[108%] w-auto max-w-none object-contain object-bottom opacity-35 md:opacity-45 dark:opacity-15 md:dark:opacity-20 select-none"
                 />
 
-                {/* Real translucent water bubbles asset (left edge framing Kiko) */}
+                {/* Soft translucent bubbles rising behind Kiko from the lower-left edge */}
                 <img
                     src="/images/kiko/water-bubbles.webp"
                     alt=""
@@ -496,10 +538,14 @@ export default function FaqSection() {
                     height={252}
                     loading="lazy"
                     decoding="async"
-                    className="pointer-events-none absolute -top-2 -left-4 w-44 sm:w-56 xl:w-64 h-auto object-contain opacity-70 dark:opacity-25 select-none"
+                    style={{
+                        WebkitMaskImage: 'radial-gradient(ellipse at 32% 62%, rgba(0,0,0,0.95) 42%, rgba(0,0,0,0) 86%)',
+                        maskImage: 'radial-gradient(ellipse at 32% 62%, rgba(0,0,0,0.95) 42%, rgba(0,0,0,0) 86%)',
+                    }}
+                    className="pointer-events-none absolute -bottom-2 -left-2 w-40 sm:w-48 xl:w-56 h-auto object-contain opacity-45 dark:opacity-20 select-none"
                 />
 
-                <div className="relative z-10 grid grid-cols-1 md:grid-cols-[152px_minmax(0,1fr)] xl:grid-cols-[172px_minmax(0,1fr)_auto] items-center gap-6 md:gap-x-7 md:gap-y-5 xl:gap-x-9">
+                <div className="relative z-10 grid grid-cols-1 md:grid-cols-[152px_minmax(0,1fr)] xl:grid-cols-[164px_minmax(0,1fr)_auto] items-center gap-6 md:gap-x-7 md:gap-y-5 xl:gap-x-8">
                     {/* Standing Kiko Mascot */}
                     <div className="relative flex flex-col items-center justify-self-center md:row-span-2 xl:row-span-1">
                         <img
@@ -521,44 +567,40 @@ export default function FaqSection() {
                         />
                     </div>
 
-                    {/* Editorial Copy + 3 Real 3D Domain Capability Callouts */}
+                    {/* Editorial Copy + 3 Cohesive Phosphor Duotone Capability Cards */}
                     <div className="min-w-0 text-center md:text-left">
-                        <h3 className="font-['Montserrat',sans-serif] text-[20px] sm:text-[28px] xl:text-[34px] font-extrabold tracking-[-0.025em] leading-[1.14] text-balance text-[#14335D] dark:text-white">
+                        <h3 className="font-['Montserrat',sans-serif] text-[22px] sm:text-[28px] xl:text-[32px] font-extrabold tracking-[-0.025em] leading-[1.14] text-balance text-[#14335D] dark:text-white">
                             {pick('Kenalan dengan Kiko AI', 'Meet Kiko AI')}
                         </h3>
-                        <p className="mt-2.5 mx-auto md:mx-0 max-w-[56ch] text-[13.5px] sm:text-[15px] leading-relaxed text-[#1E3F66] dark:text-[#D6E6F7]">
+                        <p className="mt-2 mx-auto md:mx-0 max-w-[56ch] text-[13.5px] sm:text-[15px] leading-relaxed text-[#1E3F66] dark:text-[#D6E6F7]">
                             {pick(
                                 'Asisten Dunia Ikan yang siap menemani Anda memilih ikan hias, mengecek parameter air, dan membaca gejala awal kesehatan ikan.',
                                 "Dunia Ikan's assistant ready to help you choose ornamental fish, check water parameters, and review early fish health signs.",
                             )}
                         </p>
 
-                        <ul className="mt-5 mx-auto md:mx-0 max-w-xs sm:max-w-none grid grid-cols-1 sm:grid-cols-3 gap-x-5 gap-y-3 text-left">
+                        <ul className="mt-5 mx-auto md:mx-0 max-w-sm sm:max-w-none grid grid-cols-1 sm:grid-cols-3 gap-3 text-left">
                             {[
                                 {
-                                    icon: '/images/kiko/icon-thermometer.webp',
+                                    icon: 'water',
                                     text: pick('Panduan awal perawatan & kualitas air', 'Early care tips & water quality checks'),
                                 },
                                 {
-                                    icon: '/images/kiko/icon-fish.webp',
+                                    icon: 'fish',
                                     text: pick('Rekomendasi ikan sesuai stok aktif', 'In-stock ornamental fish suggestions'),
                                 },
                                 {
-                                    icon: '/images/kiko/icon-camera.webp',
+                                    icon: 'camera',
                                     text: pick('Bisa kirim foto kondisi ikan langsung', 'Send a fish photo for quick guidance'),
                                 },
                             ].map(({ icon, text }) => (
-                                <li key={text} className="flex items-center gap-2.5">
-                                    <img
-                                        src={icon}
-                                        alt=""
-                                        aria-hidden="true"
-                                        width={36}
-                                        height={36}
-                                        loading="lazy"
-                                        decoding="async"
-                                        className="h-8 w-8 sm:h-9 sm:w-9 shrink-0 object-contain select-none"
-                                    />
+                                <li
+                                    key={text}
+                                    className="flex items-center gap-3 rounded-2xl bg-white/80 dark:bg-[#0B1A33]/75 backdrop-blur-sm border border-white/95 dark:border-[#60C2E6]/20 px-3.5 py-2.5 shadow-[0_6px_16px_-8px_rgba(20,51,93,0.14)] dark:shadow-none"
+                                >
+                                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#DCF3FF] to-[#BFE6FC] dark:from-[#16335E] dark:to-[#102546] text-[#005A9D] dark:text-[#60C2E6] ring-1 ring-inset ring-[#005A9D]/12 dark:ring-[#60C2E6]/25">
+                                        <KikoDuotoneIcon name={icon} />
+                                    </span>
                                     <span className="text-[12.5px] sm:text-[13px] font-semibold leading-snug text-[#14335D] dark:text-[#E6F2FF]">
                                         {text}
                                     </span>
