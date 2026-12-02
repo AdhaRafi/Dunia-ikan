@@ -67,7 +67,7 @@ export default function TopHeader({
     onToggleDarkMode,
 }) {
     const { url, props } = usePage();
-    const { auth, cartCount, favoriteIds, unreadChatCount = 0 } = props;
+    const { auth, cartCount, favoriteIds, unreadChatCount = 0, sellerPendingOrderCount = 0 } = props;
     const [liveFavoriteIds, setLiveFavoriteIds] = useState(() =>
         Array.isArray(favoriteIds) ? favoriteIds : [],
     );
@@ -586,13 +586,18 @@ export default function TopHeader({
                             {storeNavItem && (
                                 <Link
                                     href={storeNavItem.href}
-                                    className={`btn-motion btn-sheen hidden sm:inline-flex items-center px-3.5 py-1.5 rounded-xl text-xs font-semibold shadow-2xs transition-colors duration-300 ${
+                                    className={`btn-motion btn-sheen hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold shadow-2xs transition-colors duration-300 ${
                                         isDarkNav
                                             ? 'bg-white/15 hover:bg-[#60C2E6] border border-white/20 text-white hover:text-[#14335D]'
                                             : 'bg-[#14335D] hover:bg-[#005A9D] text-white'
                                     }`}
                                 >
-                                    {storeNavItem.label}
+                                    <span>{storeNavItem.label}</span>
+                                    {user.role === 'seller' && sellerPendingOrderCount > 0 && (
+                                        <span className="inline-flex min-w-[18px] h-[18px] items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold leading-none text-white tabular-nums">
+                                            {sellerPendingOrderCount > 99 ? '99+' : sellerPendingOrderCount}
+                                        </span>
+                                    )}
                                 </Link>
                             )}
 
@@ -603,6 +608,7 @@ export default function TopHeader({
                                 onToggleTheme={handleToggleTheme}
                                 onOpenChat={onOpenChat}
                                 unreadChatCount={unreadChatCount}
+                                sellerPendingOrderCount={sellerPendingOrderCount}
                                 favoriteCount={favoriteCount}
                                 onOpenChange={(nextOpen) => {
                                     if (nextOpen) {

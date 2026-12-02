@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Order;
 use App\Models\StoreConversation;
 use App\Models\User;
 use App\Services\TurnstileVerifier;
@@ -50,6 +51,7 @@ class HandleInertiaRequests extends Middleware
         $cartCount = 0;
         $favoriteIds = [];
         $unreadChatCount = 0;
+        $sellerPendingOrderCount = 0;
         if ($user) {
             $cartCount = $user->cartItems()->sum('quantity');
             try {
@@ -67,6 +69,12 @@ class HandleInertiaRequests extends Middleware
                 }
             } catch (Throwable) {
                 $unreadChatCount = 0;
+            }
+
+            if ($user->store) {
+                $sellerPendingOrderCount = Order::where('store_id', $user->store->id)
+                    ->whereIn('status', ['awaiting_confirmation', 'processing'])
+                    ->count();
             }
         }
 
@@ -87,6 +95,7 @@ class HandleInertiaRequests extends Middleware
             'cartCount' => $cartCount,
             'favoriteIds' => $favoriteIds,
             'unreadChatCount' => $unreadChatCount,
+            'sellerPendingOrderCount' => $sellerPendingOrderCount,
             'visitorStats' => fn () => $this->recordAndGetVisitorStats($request),
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),

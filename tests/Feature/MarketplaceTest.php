@@ -689,4 +689,51 @@ class MarketplaceTest extends TestCase
         $this->assertEmpty($sitemap->headers->getCookies());
         $this->assertStringContainsString('public', (string) $sitemap->headers->get('Cache-Control'));
     }
+
+    public function test_seller_receives_pending_incoming_order_count_in_shared_inertia_props(): void
+    {
+        $store = Store::firstOrFail();
+        $seller = User::findOrFail($store->user_id);
+        $buyer = User::where('role', 'buyer')->firstOrFail();
+
+        Order::where('store_id', $store->id)->delete();
+
+        $makeOrder = fn (string $num, string $status): Order => Order::create([
+            'order_number' => $num,
+            'buyer_id' => $buyer->id,
+            'store_id' => $store->id,
+            'status' => $status,
+            'payment_method' => 'midtrans',
+            'payment_status' => $status === 'processing' ? 'verified' : 'unpaid',
+            'total_product_amount' => 50000,
+            'shipping_cost' => 20000,
+            'grand_total' => 70000,
+            'shipping_recipient_name' => 'Buyer Test',
+            'shipping_phone' => '081234567890',
+            'shipping_city' => 'Bandung',
+            'shipping_address' => 'Jl. Ikan No. 1',
+        ]);
+
+        $processingOrder = $makeOrder('DI-BADGE-01', 'processing');
+        $makeOrder('DI-BADGE-02', 'awaiting_confirmation');
+        $makeOrder('DI-BADGE-03', 'shipped');
+        $makeOrder('DI-BADGE-04', 'pending_payment');
+
+        $this->actingAs($seller)
+            ->get('/seller/orders')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where('sellerPendingOrderCount', 2));
+
+        $processingOrder->update(['status' => 'shipped']);
+
+        $this->actingAs($seller)
+            ->get('/seller/orders')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where('sellerPendingOrderCount', 1));
+
+        $this->actingAs($buyer)
+            ->get('/')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where('sellerPendingOrderCount', 0));
+    }
 }

@@ -64,12 +64,14 @@ export default function UserDropdown({
     onToggleTheme,
     onOpenChat,
     unreadChatCount = 0,
+    sellerPendingOrderCount,
     favoriteCount = 0,
     inSellerPortal = false,
     onOpenChange,
 }) {
     const { url, props } = usePage();
     const adminPanelUrl = props.auth?.adminPanelUrl ?? null;
+    const incomingOrderCount = sellerPendingOrderCount ?? props.sellerPendingOrderCount ?? 0;
     const { locale, setLocale, pick } = useLanguage();
     const [open, setOpen] = useState(false);
     const [prefsOpen, setPrefsOpen] = useState(false);
@@ -162,10 +164,14 @@ export default function UserDropdown({
             >
                 <span className="relative shrink-0">
                     <UserAvatar user={user} className="w-7 h-7 text-[11px]" />
-                    {unreadChatCount > 0 && (
+                    {(unreadChatCount > 0 || incomingOrderCount > 0) && (
                         <span
                             aria-hidden="true"
-                            className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-[#005A9D] dark:bg-[#60C2E6] ring-2 ring-white dark:ring-[#0e1424]"
+                            className={`absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-white dark:ring-[#0e1424] ${
+                                incomingOrderCount > 0
+                                    ? 'bg-rose-600'
+                                    : 'bg-[#005A9D] dark:bg-[#60C2E6]'
+                            }`}
                         />
                     )}
                 </span>
@@ -454,6 +460,11 @@ export default function UserDropdown({
                                                 {pick('Pesanan Masuk', 'Incoming Orders')}
                                             </span>
                                         </span>
+                                        {incomingOrderCount > 0 && (
+                                            <span className="inline-flex items-center justify-center rounded-full bg-rose-600 text-white px-2 py-0.5 text-[10.5px] font-bold leading-none tabular-nums shrink-0">
+                                                {incomingOrderCount > 99 ? '99+' : incomingOrderCount}
+                                            </span>
+                                        )}
                                     </Link>
                                     <Link
                                         href="/seller/store"

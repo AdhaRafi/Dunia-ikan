@@ -20,7 +20,7 @@ import { LanguageSwitcher, useLanguage } from '@/lib/i18n';
 export default function SellerLayout({ children, title }) {
     const { url, props } = usePage();
     const { pick } = useLanguage();
-    const { auth, flash, unreadChatCount = 0, favoriteIds = [] } = props;
+    const { auth, flash, unreadChatCount = 0, sellerPendingOrderCount = 0, favoriteIds = [] } = props;
     const favoriteCount = Array.isArray(favoriteIds) ? favoriteIds.length : 0;
     const store = auth?.user?.store;
     const [showFlash, setShowFlash] = useState(true);
@@ -70,6 +70,7 @@ export default function SellerLayout({ children, title }) {
             icon: Package,
             iconClass: 'text-amber-600',
             active: url.startsWith('/seller/orders'),
+            badge: sellerPendingOrderCount,
         },
         {
             href: '/chat?tab=store',
@@ -128,6 +129,7 @@ export default function SellerLayout({ children, title }) {
                             darkMode={darkMode}
                             onToggleTheme={(event) => toggleThemeWithTransition(event, !darkMode, setDarkMode)}
                             unreadChatCount={unreadChatCount}
+                            sellerPendingOrderCount={sellerPendingOrderCount}
                             favoriteCount={favoriteCount}
                             inSellerPortal={true}
                         />
@@ -193,6 +195,11 @@ export default function SellerLayout({ children, title }) {
                                 >
                                     <Icon className={`w-4 h-4 shrink-0 ${item.iconClass}`} />
                                     <span>{item.label}</span>
+                                    {item.badge > 0 && (
+                                        <span className="md:ml-auto inline-flex min-w-[20px] h-5 items-center justify-center rounded-full bg-rose-600 px-1.5 text-[11px] font-bold leading-none text-white tabular-nums shadow-2xs">
+                                            {item.badge > 99 ? '99+' : item.badge}
+                                        </span>
+                                    )}
                                 </Link>
                             );
                         })}

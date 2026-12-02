@@ -1,9 +1,10 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import SellerLayout from '@/Layouts/SellerLayout';
 import { Package, ArrowRight, Clock, CheckCircle2, AlertCircle } from '@/Components/Icons';
 import { useLanguage } from '@/lib/i18n';
 
 export default function Index({ store, orders }) {
+    const { sellerPendingOrderCount = 0 } = usePage().props;
     const { pick, trOrderStatus } = useLanguage();
     const formatPrice = (price) => {
         return new Intl.NumberFormat('id-ID', {
@@ -37,9 +38,20 @@ export default function Index({ store, orders }) {
 
             <div className="space-y-6">
                 <div>
-                    <h1 className="text-xl sm:text-2xl font-extrabold text-dunia-navy dark:text-white">
-                        {pick('Pesanan Masuk Toko', 'Incoming Store Orders')}
-                    </h1>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                        <h1 className="text-xl sm:text-2xl font-extrabold text-dunia-navy dark:text-white">
+                            {pick('Pesanan Masuk Toko', 'Incoming Store Orders')}
+                        </h1>
+                        {sellerPendingOrderCount > 0 && (
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/30 px-2.5 py-0.5 text-xs font-bold text-rose-700 dark:text-rose-300 tabular-nums">
+                                <span className="h-1.5 w-1.5 rounded-full bg-rose-600 dark:bg-rose-400" />
+                                {pick(
+                                    `${sellerPendingOrderCount} perlu diproses`,
+                                    `${sellerPendingOrderCount} to process`
+                                )}
+                            </span>
+                        )}
+                    </div>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                         {pick(
                             'Verifikasi bukti transfer pembeli, siapkan packing oksigen ikan, dan masukkan nomor resi pengiriman.',

@@ -42,6 +42,12 @@ function NavRow({ item, onNavigate }) {
             />
 
             <span className="text-[13px] truncate whitespace-nowrap">{item.label}</span>
+
+            {item.badge > 0 && (
+                <span className="ml-auto inline-flex min-w-[20px] h-5 items-center justify-center rounded-full bg-rose-600 px-1.5 text-[10.5px] font-bold leading-none text-white tabular-nums shrink-0">
+                    {item.badge > 99 ? '99+' : item.badge}
+                </span>
+            )}
         </>
     );
 
@@ -88,6 +94,7 @@ export default function Sidebar({
     const { pick } = useLanguage();
     const user = props?.auth?.user;
     const unreadChatCount = props?.unreadChatCount || 0;
+    const sellerPendingOrderCount = props?.sellerPendingOrderCount || 0;
 
     useEffect(() => {
         if (!isOpen) {
@@ -104,7 +111,13 @@ export default function Sidebar({
 
     const [pathname] = url.split('?');
     const primaryItems = buildPrimaryNavItems(url, pick);
-    const storeItem = buildStoreNavItem(url, user, pick);
+    const rawStoreItem = buildStoreNavItem(url, user, pick);
+    const storeItem = rawStoreItem
+        ? {
+              ...rawStoreItem,
+              badge: user?.role === 'seller' ? sellerPendingOrderCount : 0,
+          }
+        : null;
 
     const utilityItems = [
         {
