@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Filament\Pages\TransactionReports;
+use App\Filament\Widgets\CityDistributionWidget;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Store;
@@ -132,6 +133,51 @@ class AdminReportTest extends TestCase
         $this->assertStringNotContainsString('DI-CSV-OCT', $csv);
         $this->assertStringContainsString("'+Attacker", $csv);
         $this->assertStringContainsString("'=CMD|calc (x1)", $csv);
+    }
+
+    public function test_city_distribution_widget_renders_accurate_indonesia_map_regions(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $buyer = User::factory()->create(['role' => 'buyer']);
+        $seller = User::factory()->create(['role' => 'seller']);
+
+        $store = Store::create([
+            'user_id' => $seller->id,
+            'name' => 'Toko Nusantara',
+            'slug' => 'toko-nusantara',
+            'city' => 'Surabaya',
+            'address' => 'Jl. Ikan No. 1',
+            'phone' => '081234567891',
+        ]);
+
+        foreach (['Bandung', 'Surabaya', 'Makassar', 'Jayapura'] as $index => $city) {
+            $order = $this->createOrderWithItem(
+                $buyer,
+                $store,
+                'DI-MAP-00'.$index,
+                '2026-11-15 10:00:00',
+                'processing',
+                'verified',
+                100000,
+                'Cupang Koi',
+            );
+            $order->update(['shipping_city' => $city]);
+        }
+
+        $this->actingAs($admin, 'admin');
+
+        Livewire::test(CityDistributionWidget::class)
+            ->assertSeeHtml('viewBox="0 0 800 310"')
+            ->assertSeeHtml('data-region="sumatra"')
+            ->assertSeeHtml('data-region="java"')
+            ->assertSeeHtml('data-region="east_java_bali"')
+            ->assertSeeHtml('data-region="kalimantan"')
+            ->assertSeeHtml('data-region="sulawesi"')
+            ->assertSeeHtml('data-region="maluku_papua"')
+            ->assertSee('Bandung')
+            ->assertSee('Surabaya')
+            ->assertSee('Makassar')
+            ->assertSee('Jayapura');
     }
 
     private function createOrderWithItem(

@@ -534,21 +534,33 @@ class AdminAnalyticsService
     {
         $normalized = mb_strtolower($city);
 
-        foreach (['medan', 'palembang', 'padang', 'pekanbaru', 'batam', 'lampung', 'aceh', 'jambi'] as $keyword) {
+        foreach (['medan', 'palembang', 'padang', 'pekanbaru', 'batam', 'lampung', 'aceh', 'jambi', 'bengkulu', 'pangkalpinang', 'binjai', 'dumai', 'bukittinggi'] as $keyword) {
             if (str_contains($normalized, $keyword)) {
                 return 'sumatra';
             }
         }
 
-        foreach (['surabaya', 'malang', 'denpasar', 'bali', 'sidoarjo', 'banyuwangi', 'kediri', 'lombok', 'mataram'] as $keyword) {
+        foreach (['surabaya', 'malang', 'denpasar', 'bali', 'sidoarjo', 'banyuwangi', 'kediri', 'lombok', 'mataram', 'kupang', 'jember', 'mojokerto', 'blitar', 'gresik', 'madiun', 'pasuruan', 'probolinggo', 'badung', 'gianyar', 'bima'] as $keyword) {
             if (str_contains($normalized, $keyword)) {
                 return 'east_java_bali';
             }
         }
 
-        foreach (['makassar', 'balikpapan', 'samarinda', 'banjarmasin', 'pontianak', 'manado', 'palu', 'kendari'] as $keyword) {
+        foreach (['balikpapan', 'samarinda', 'banjarmasin', 'pontianak', 'palangkaraya', 'palangka raya', 'tarakan', 'banjarbaru', 'singkawang', 'bontang', 'berau'] as $keyword) {
             if (str_contains($normalized, $keyword)) {
-                return 'kalimantan_sulawesi';
+                return 'kalimantan';
+            }
+        }
+
+        foreach (['makassar', 'manado', 'palu', 'kendari', 'gorontalo', 'mamuju', 'parepare', 'bitung', 'palopo', 'bau-bau'] as $keyword) {
+            if (str_contains($normalized, $keyword)) {
+                return 'sulawesi';
+            }
+        }
+
+        foreach (['jayapura', 'sorong', 'ambon', 'ternate', 'manokwari', 'merauke', 'timika', 'nabire', 'biak', 'tidore', 'tual'] as $keyword) {
+            if (str_contains($normalized, $keyword)) {
+                return 'maluku_papua';
             }
         }
 

@@ -241,8 +241,35 @@
 
     .equify-map-svg {
         display: block;
-        height: 9rem;
         width: 100%;
+        height: auto;
+        aspect-ratio: 800 / 310;
+        max-height: 11.5rem;
+    }
+
+    .equify-map-region {
+        stroke: #f8fafc;
+        stroke-width: 0.9;
+        stroke-linejoin: round;
+        transition: opacity 0.18s ease, filter 0.18s ease;
+    }
+
+    html.dark .equify-map-region {
+        stroke: #111827;
+    }
+
+    .equify-map-region-idle {
+        fill: #cbd5e1;
+        fill-opacity: 0.72;
+    }
+
+    html.dark .equify-map-region-idle {
+        fill: #475569;
+        fill-opacity: 0.62;
+    }
+
+    .equify-map-region-active:hover {
+        filter: brightness(1.06);
     }
 
     .equify-city-bar {
