@@ -34,12 +34,18 @@ class AuthenticationTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $this->post('/login', [
+        $response = $this->from('/login')->post('/login', [
             'email' => $user->email,
             'password' => 'wrong-password',
+            'cf-turnstile-response' => str_repeat('T', 1200),
         ]);
 
         $this->assertGuest();
+        $response->assertRedirect('/login');
+        $response->assertSessionHasErrors([
+            'email' => 'Email atau kata sandi yang Anda masukkan salah.',
+        ]);
+        $this->assertArrayNotHasKey('cf-turnstile-response', session()->get('_old_input', []));
     }
 
     public function test_users_can_logout(): void

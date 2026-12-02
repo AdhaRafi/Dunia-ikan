@@ -7,7 +7,7 @@ import TextInput from '@/Components/TextInput';
 import TurnstileWidget from '@/Components/TurnstileWidget';
 import GuestLayout, { authPrimaryButtonClass } from '@/Layouts/GuestLayout';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { Store, User } from '@/Components/Icons';
+import { AlertCircle, Store, User } from '@/Components/Icons';
 import { useLanguage } from '@/lib/i18n';
 import { useState } from 'react';
 
@@ -18,7 +18,7 @@ export default function Login({
     demoAccounts = [],
 }) {
     const { pick } = useLanguage();
-    const { turnstileSiteKey = null } = usePage().props;
+    const { turnstileSiteKey = null, errors: pageErrors = {} } = usePage().props;
     const [turnstileResetKey, setTurnstileResetKey] = useState(0);
     const { data, setData, post, processing, errors, reset } = useForm({
         email: '',
@@ -26,6 +26,12 @@ export default function Login({
         remember: false,
         'cf-turnstile-response': '',
     });
+
+    const emailError = errors.email || pageErrors.email || '';
+    const passwordError = errors.password || pageErrors.password || '';
+    const turnstileError = errors['cf-turnstile-response'] || pageErrors['cf-turnstile-response'] || '';
+    const socialError = errors.social || pageErrors.social || null;
+    const loginBannerError = emailError || passwordError;
 
     const submit = (e) => {
         e.preventDefault();
@@ -75,6 +81,16 @@ export default function Login({
                 </p>
             )}
 
+            {loginBannerError && (
+                <div
+                    role="alert"
+                    className="mt-4 flex items-start gap-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 px-3.5 py-2.5 text-xs font-semibold text-rose-700 dark:text-rose-300"
+                >
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
+                    <span>{loginBannerError}</span>
+                </div>
+            )}
+
             <form onSubmit={submit} className="mt-5 space-y-4">
                 <div>
                     <InputLabel htmlFor="email" value="Email" />
@@ -83,17 +99,18 @@ export default function Login({
                         type="email"
                         name="email"
                         value={data.email}
-                        className="mt-1.5"
+                        className={`mt-1.5 ${emailError ? '!border-rose-500 focus:!border-rose-500 focus:!ring-rose-500/20 dark:!border-rose-500' : ''}`}
                         placeholder={pick('nama@email.com', 'name@email.com')}
                         autoComplete="username"
                         autoCapitalize="none"
                         autoCorrect="off"
                         spellCheck={false}
                         isFocused={true}
+                        aria-invalid={Boolean(emailError) || undefined}
                         onChange={(e) => setData('email', e.target.value)}
                         required
                     />
-                    <InputError message={errors.email} className="mt-1.5" />
+                    <InputError message={emailError} className="mt-1.5" />
                 </div>
 
                 <div>
@@ -115,10 +132,11 @@ export default function Login({
                         wrapperClassName="mt-1.5"
                         placeholder={pick('Masukkan kata sandi', 'Enter your password')}
                         autoComplete="current-password"
+                        invalid={Boolean(emailError || passwordError)}
                         onChange={(e) => setData('password', e.target.value)}
                         required
                     />
-                    <InputError message={errors.password} className="mt-1.5" />
+                    <InputError message={passwordError} className="mt-1.5" />
                 </div>
 
                 <label className="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer select-none">
@@ -133,7 +151,7 @@ export default function Login({
                 <TurnstileWidget
                     action="login"
                     resetTrigger={turnstileResetKey}
-                    error={errors['cf-turnstile-response']}
+                    error={turnstileError}
                     onVerify={(token) => setData('cf-turnstile-response', token)}
                     onExpire={() => setData('cf-turnstile-response', '')}
                 />
@@ -147,7 +165,7 @@ export default function Login({
                 </button>
             </form>
 
-            <SocialAuthButtons error={errors.social} mode="login" />
+            <SocialAuthButtons error={socialError} mode="login" />
 
             {canUseDemoAccounts && demoAccounts.length > 0 && (
                 <>
