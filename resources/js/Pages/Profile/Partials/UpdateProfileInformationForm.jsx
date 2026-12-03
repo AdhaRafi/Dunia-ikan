@@ -13,7 +13,7 @@ export default function UpdateProfileInformation({
     const { pick } = useLanguage();
     const user = usePage().props.auth.user;
 
-    const { data, setData, patch, errors, processing, recentlySuccessful, isDirty } =
+    const { data, setData, setDefaults, patch, errors, processing, recentlySuccessful, isDirty } =
         useForm({
             name: user.name,
             email: user.email,
@@ -31,7 +31,10 @@ export default function UpdateProfileInformation({
         if (hasClientError) {
             return;
         }
-        patch(route('profile.update'), { preserveScroll: true });
+        patch(route('profile.update'), {
+            preserveScroll: true,
+            onSuccess: () => setDefaults(),
+        });
     };
 
     return (
@@ -40,9 +43,17 @@ export default function UpdateProfileInformation({
             className="rounded-2xl bg-white dark:bg-[#0e1424] border border-slate-200/80 dark:border-neutral-800 overflow-hidden"
         >
             <div className="px-6 py-4 border-b border-slate-100 dark:border-neutral-800 flex items-center justify-between gap-4">
-                <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
-                    {pick('Detail Pribadi', 'Personal Details')}
-                </h2>
+                <div>
+                    <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+                        {pick('Detail Pribadi', 'Personal Details')}
+                    </h2>
+                    <p className="text-[11px] text-slate-500 dark:text-neutral-400 mt-0.5">
+                        {pick(
+                            'Ubah nama lengkap, email, atau nomor HP lalu klik Simpan.',
+                            'Edit your full name, email, or phone number, then click Save.',
+                        )}
+                    </p>
+                </div>
 
                 <div className="flex items-center gap-3">
                     <Transition
@@ -52,7 +63,7 @@ export default function UpdateProfileInformation({
                         leave="transition ease-in-out"
                         leaveTo="opacity-0"
                     >
-                        <span className="text-xs font-medium text-slate-500 dark:text-neutral-400">
+                        <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
                             {pick('Tersimpan', 'Saved')}
                         </span>
                     </Transition>
@@ -60,9 +71,9 @@ export default function UpdateProfileInformation({
                     <button
                         type="submit"
                         disabled={processing || !isDirty || hasClientError}
-                        className="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-200 text-white text-xs font-semibold disabled:opacity-40 transition"
+                        className="px-4 py-2 rounded-xl bg-[#14335D] hover:bg-[#005A9D] dark:bg-[#60C2E6] dark:text-[#0b1324] dark:hover:bg-[#82D2EE] text-white text-xs font-bold disabled:opacity-40 disabled:cursor-not-allowed transition"
                     >
-                        {pick('Simpan', 'Save')}
+                        {processing ? pick('Menyimpan...', 'Saving...') : pick('Simpan', 'Save')}
                     </button>
                 </div>
             </div>
@@ -71,7 +82,7 @@ export default function UpdateProfileInformation({
                 <div className="px-6 py-3.5 flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-6">
                     <label
                         htmlFor="name"
-                        className="sm:w-44 shrink-0 text-xs sm:text-[13px] text-slate-400 dark:text-neutral-500"
+                        className="sm:w-44 shrink-0 text-xs sm:text-[13px] font-medium text-slate-500 dark:text-neutral-400"
                     >
                         {pick('Nama lengkap:', 'Full name:')}
                     </label>
@@ -83,7 +94,8 @@ export default function UpdateProfileInformation({
                             onChange={(e) => setData('name', e.target.value)}
                             required
                             autoComplete="name"
-                            className="w-full bg-transparent border-0 rounded-md px-2 py-1 -mx-2 text-xs sm:text-[13px] font-medium text-slate-900 dark:text-white hover:bg-slate-50 dark:hover:bg-slate-900/50 focus:bg-slate-50 dark:focus:bg-slate-900/70 focus:ring-1 focus:ring-slate-300 dark:focus:ring-neutral-700 transition"
+                            placeholder={pick('Masukkan nama lengkap', 'Enter full name')}
+                            className="w-full rounded-xl border border-slate-200/90 dark:border-neutral-700 bg-slate-50/70 dark:bg-slate-900/60 px-3.5 py-2 text-xs sm:text-[13px] font-medium text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-neutral-500 hover:border-slate-300 dark:hover:border-neutral-600 focus:bg-white dark:focus:bg-[#0e1424] focus:border-[#005A9D] dark:focus:border-[#60C2E6] focus:ring-2 focus:ring-[#005A9D]/15 dark:focus:ring-[#60C2E6]/20 transition"
                         />
                         <InputError className="mt-1" message={errors.name} />
                     </div>
@@ -92,7 +104,7 @@ export default function UpdateProfileInformation({
                 <div className="px-6 py-3.5 flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-6">
                     <label
                         htmlFor="email"
-                        className="sm:w-44 shrink-0 text-xs sm:text-[13px] text-slate-400 dark:text-neutral-500"
+                        className="sm:w-44 shrink-0 text-xs sm:text-[13px] font-medium text-slate-500 dark:text-neutral-400"
                     >
                         Email:
                     </label>
@@ -107,7 +119,8 @@ export default function UpdateProfileInformation({
                             autoCapitalize="none"
                             autoCorrect="off"
                             spellCheck={false}
-                            className="w-full bg-transparent border-0 rounded-md px-2 py-1 -mx-2 text-xs sm:text-[13px] font-medium text-slate-900 dark:text-white hover:bg-slate-50 dark:hover:bg-slate-900/50 focus:bg-slate-50 dark:focus:bg-slate-900/70 focus:ring-1 focus:ring-slate-300 dark:focus:ring-neutral-700 transition"
+                            placeholder="nama@email.com"
+                            className="w-full rounded-xl border border-slate-200/90 dark:border-neutral-700 bg-slate-50/70 dark:bg-slate-900/60 px-3.5 py-2 text-xs sm:text-[13px] font-medium text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-neutral-500 hover:border-slate-300 dark:hover:border-neutral-600 focus:bg-white dark:focus:bg-[#0e1424] focus:border-[#005A9D] dark:focus:border-[#60C2E6] focus:ring-2 focus:ring-[#005A9D]/15 dark:focus:ring-[#60C2E6]/20 transition"
                         />
                         <InputError className="mt-1" message={emailError} />
                     </div>
@@ -116,7 +129,7 @@ export default function UpdateProfileInformation({
                 <div className="px-6 py-3.5 flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-6">
                     <label
                         htmlFor="phone"
-                        className="sm:w-44 shrink-0 text-xs sm:text-[13px] text-slate-400 dark:text-neutral-500"
+                        className="sm:w-44 shrink-0 text-xs sm:text-[13px] font-medium text-slate-500 dark:text-neutral-400"
                     >
                         {pick('Nomor HP / WhatsApp:', 'Phone / WhatsApp:')}
                     </label>
@@ -127,10 +140,9 @@ export default function UpdateProfileInformation({
                             inputMode="tel"
                             value={data.phone}
                             onChange={(e) => setData('phone', e.target.value)}
-                            required
-                            placeholder="081234567890"
+                            placeholder={pick('081234567890 (opsional)', '081234567890 (optional)')}
                             autoComplete="tel"
-                            className="w-full bg-transparent border-0 rounded-md px-2 py-1 -mx-2 text-xs sm:text-[13px] font-medium text-slate-900 dark:text-white hover:bg-slate-50 dark:hover:bg-slate-900/50 focus:bg-slate-50 dark:focus:bg-slate-900/70 focus:ring-1 focus:ring-slate-300 dark:focus:ring-neutral-700 transition"
+                            className="w-full rounded-xl border border-slate-200/90 dark:border-neutral-700 bg-slate-50/70 dark:bg-slate-900/60 px-3.5 py-2 text-xs sm:text-[13px] font-medium text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-neutral-500 hover:border-slate-300 dark:hover:border-neutral-600 focus:bg-white dark:focus:bg-[#0e1424] focus:border-[#005A9D] dark:focus:border-[#60C2E6] focus:ring-2 focus:ring-[#005A9D]/15 dark:focus:ring-[#60C2E6]/20 transition"
                         />
                         <InputError className="mt-1" message={phoneError} />
                     </div>

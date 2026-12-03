@@ -82,6 +82,28 @@ class ProfileTest extends TestCase
         $this->assertSame('081234567890', $user->phone);
     }
 
+    public function test_oauth_user_without_phone_can_update_name_with_blank_phone_field(): void
+    {
+        $user = User::factory()->create([
+            'name' => 'Weng Chun',
+            'phone' => null,
+        ]);
+
+        $this->actingAs($user)
+            ->from('/profile')
+            ->patch('/profile', [
+                'name' => 'Adha Rafi',
+                'email' => $user->email,
+                'phone' => '',
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/profile');
+
+        $user->refresh();
+        $this->assertSame('Adha Rafi', $user->name);
+        $this->assertNull($user->phone);
+    }
+
     public function test_email_verification_status_is_unchanged_when_the_email_address_is_unchanged(): void
     {
         $user = User::factory()->create();

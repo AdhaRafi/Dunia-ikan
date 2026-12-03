@@ -17,8 +17,9 @@ class ProfileUpdateRequest extends FormRequest
         }
 
         if ($this->has('phone')) {
+            $normalizedPhone = ContactValidation::normalizePhone($this->input('phone'));
             $this->merge([
-                'phone' => ContactValidation::normalizePhone($this->input('phone')),
+                'phone' => $normalizedPhone !== '' ? $normalizedPhone : null,
             ]);
         }
     }
@@ -33,7 +34,7 @@ class ProfileUpdateRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255'],
             'email' => ContactValidation::emailRules($this->user()->id),
-            'phone' => ContactValidation::phoneRules(sometimes: true),
+            'phone' => ['nullable', 'string', 'min:10', 'max:16', 'regex:'.ContactValidation::PHONE_REGEX],
             'avatar' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
             'remove_avatar' => ['nullable', 'boolean'],
         ];
