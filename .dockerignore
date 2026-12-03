@@ -18,7 +18,12 @@ mobile
 .zed
 *.log
 *.md
+*.docx
+*.mp3
+*.code-workspace
 *.sqlite*
+docs
+Music
 .mcp.json
 opencode.json
 phpunit.xml

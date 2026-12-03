@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Stores\Schemas;
 
+use App\Models\Store;
+use App\Support\MediaStorage;
 use Filament\Infolists\Components\IconEntry;
 use Filament\Infolists\Components\ImageEntry;
 use Filament\Infolists\Components\TextEntry;
@@ -39,6 +41,8 @@ class StoreInfolist
                 TextEntry::make('bank_account_name')
                     ->placeholder('-'),
                 ImageEntry::make('qris_image')
+                    ->getStateUsing(fn (Store $record): ?string => MediaStorage::absoluteUrl($record->qris_image))
+                    ->checkFileExistence(false)
                     ->placeholder('-'),
                 IconEntry::make('is_active')
                     ->boolean(),

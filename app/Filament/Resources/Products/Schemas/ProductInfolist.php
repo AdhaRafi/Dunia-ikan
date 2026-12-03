@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Products\Schemas;
 
+use App\Models\Product;
+use App\Support\MediaStorage;
 use Filament\Infolists\Components\IconEntry;
 use Filament\Infolists\Components\ImageEntry;
 use Filament\Infolists\Components\TextEntry;
@@ -26,6 +28,8 @@ class ProductInfolist
                 TextEntry::make('stock')
                     ->numeric(),
                 ImageEntry::make('image')
+                    ->getStateUsing(fn (Product $record): ?string => MediaStorage::absoluteUrl($record->image))
+                    ->checkFileExistence(false)
                     ->placeholder('-'),
                 IconEntry::make('is_active')
                     ->boolean(),

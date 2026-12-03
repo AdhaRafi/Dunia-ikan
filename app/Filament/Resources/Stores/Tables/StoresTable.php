@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Stores\Tables;
 
+use App\Models\Store;
+use App\Support\MediaStorage;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -39,7 +41,9 @@ class StoresTable
                     ->searchable(),
                 TextColumn::make('bank_account_name')
                     ->searchable(),
-                ImageColumn::make('qris_image'),
+                ImageColumn::make('qris_image')
+                    ->getStateUsing(fn (Store $record): ?string => MediaStorage::absoluteUrl($record->qris_image))
+                    ->checkFileExistence(false),
                 IconColumn::make('is_active')
                     ->boolean(),
                 TextColumn::make('created_at')

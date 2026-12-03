@@ -2,6 +2,9 @@
 
 namespace App\Models;
 
+use App\Http\Controllers\HomeController;
+use App\Support\MediaStorage;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -11,6 +14,17 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 class Product extends Model
 {
     use HasFactory;
+
+    protected static function booted(): void
+    {
+        static::saved(static function (): void {
+            HomeController::flushCatalogCache();
+        });
+
+        static::deleted(static function (): void {
+            HomeController::flushCatalogCache();
+        });
+    }
 
     protected $fillable = [
         'store_id',
@@ -33,6 +47,18 @@ class Product extends Model
             'is_active' => 'boolean',
             'views' => 'integer',
         ];
+    }
+
+    /**
+     * Ensure stored relative image paths always resolve to a browser-loadable URL.
+     *
+     * @return Attribute<string|null, string|null>
+     */
+    protected function image(): Attribute
+    {
+        return Attribute::get(
+            fn (?string $value): ?string => MediaStorage::publicUrl($value),
+        );
     }
 
     public function store(): BelongsTo

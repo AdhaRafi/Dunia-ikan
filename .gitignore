@@ -3,6 +3,10 @@
 .env
 .env.*
 !.env.example
+*.code-workspace
+*.docx
+/Music
+/sqlite_mcp_server.db
 .phpactor.json
 .phpunit.result.cache
 .vercel

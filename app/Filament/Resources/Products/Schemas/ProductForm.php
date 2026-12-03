@@ -2,12 +2,14 @@
 
 namespace App\Filament\Resources\Products\Schemas;
 
+use App\Support\MediaStorage;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Schema;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
 class ProductForm
 {
@@ -37,7 +39,18 @@ class ProductForm
                     ->numeric()
                     ->default(0),
                 FileUpload::make('image')
-                    ->image(),
+                    ->image()
+                    ->disk('public')
+                    ->directory('products')
+                    ->visibility('public')
+                    ->maxSize(3072)
+                    ->fetchFileInformation(false)
+                    ->saveUploadedFileUsing(static function (TemporaryUploadedFile $file): string {
+                        return '/storage/'.MediaStorage::store($file, 'products');
+                    })
+                    ->getUploadedFileUsing(static function (string $file): ?array {
+                        return MediaStorage::filamentUploadedFile($file);
+                    }),
                 Toggle::make('is_active')
                     ->required(),
                 TextInput::make('views')

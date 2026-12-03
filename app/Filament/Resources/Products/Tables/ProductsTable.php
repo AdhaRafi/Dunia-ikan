@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Products\Tables;
 
+use App\Models\Product;
+use App\Support\MediaStorage;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -32,7 +34,9 @@ class ProductsTable
                 TextColumn::make('stock')
                     ->numeric()
                     ->sortable(),
-                ImageColumn::make('image'),
+                ImageColumn::make('image')
+                    ->getStateUsing(fn (Product $record): ?string => MediaStorage::absoluteUrl($record->image))
+                    ->checkFileExistence(false),
                 IconColumn::make('is_active')
                     ->boolean(),
                 TextColumn::make('views')

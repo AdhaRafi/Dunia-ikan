@@ -103,6 +103,10 @@ class MediaStorage
      */
     public static function delete(?string $path): void
     {
+        if (is_string($path) && str_starts_with(trim($path), '/images/')) {
+            return;
+        }
+
         $normalized = self::normalizePath($path);
         if ($normalized === '') {
             return;
@@ -136,6 +140,101 @@ class MediaStorage
         }
 
         return ltrim($trimmed, '/');
+    }
+
+    /**
+     * Resolve a database image column value into a browser-loadable relative or external URL.
+     */
+    public static function publicUrl(?string $path): ?string
+    {
+        if (! is_string($path)) {
+            return null;
+        }
+
+        $trimmed = trim($path);
+        if ($trimmed === '') {
+            return null;
+        }
+
+        if (
+            str_starts_with($trimmed, 'http://')
+            || str_starts_with($trimmed, 'https://')
+            || str_starts_with($trimmed, '/')
+        ) {
+            return $trimmed;
+        }
+
+        return '/storage/'.ltrim($trimmed, '/');
+    }
+
+    /**
+     * Resolve a database image column value into an absolute URL for Filament tables and previews.
+     */
+    public static function absoluteUrl(?string $path): ?string
+    {
+        $publicUrl = self::publicUrl($path);
+
+        if ($publicUrl === null) {
+            return null;
+        }
+
+        if (str_starts_with($publicUrl, 'http://') || str_starts_with($publicUrl, 'https://')) {
+            return $publicUrl;
+        }
+
+        return url($publicUrl);
+    }
+
+    /**
+     * Build FilePond preview metadata for Filament FileUpload fields across static /images,
+     * public disk uploads, and database-backed stored_media records.
+     *
+     * @return array{name: string, size: int, type: ?string, url: string}|null
+     */
+    public static function filamentUploadedFile(string $file): ?array
+    {
+        $url = self::absoluteUrl($file);
+        if ($url === null) {
+            return null;
+        }
+
+        $size = 0;
+        $mime = null;
+
+        if (str_starts_with(trim($file), '/images/')) {
+            $staticFile = public_path(ltrim(trim($file), '/'));
+            if (is_file($staticFile)) {
+                $size = (int) filesize($staticFile);
+                $mime = mime_content_type($staticFile) ?: null;
+            }
+        } else {
+            $normalized = self::normalizePath($file);
+            if ($normalized !== '') {
+                if (Storage::disk('public')->exists($normalized)) {
+                    $size = (int) Storage::disk('public')->size($normalized);
+                    $mime = Storage::disk('public')->mimeType($normalized) ?: null;
+                } else {
+                    try {
+                        if (Schema::hasTable('stored_media')) {
+                            $media = StoredMedia::where('path', $normalized)->first(['size', 'mime_type']);
+                            if ($media) {
+                                $size = (int) $media->size;
+                                $mime = $media->mime_type;
+                            }
+                        }
+                    } catch (Throwable) {
+                        // Fall back to URL-only preview if media table is unavailable.
+                    }
+                }
+            }
+        }
+
+        return [
+            'name' => basename($file),
+            'size' => $size,
+            'type' => $mime,
+            'url' => $url,
+        ];
     }
 
     /**
