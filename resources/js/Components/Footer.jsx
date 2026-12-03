@@ -246,7 +246,7 @@ export default function Footer() {
                 <div className="py-6 sm:py-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-neutral-500 dark:text-neutral-400">
                     <p>© Copyright 2026. Dunia Ikan All Rights Reserved.</p>
                     <p className="hover:text-neutral-900 dark:hover:text-white transition">
-                        Powered By <span className="font-semibold text-neutral-900 dark:text-white">duniaikan.com</span>
+                        Powered By <span className="font-semibold text-neutral-900 dark:text-white">dunia-ikan-production.up.railway.app</span>
                     </p>
                 </div>
             </div>
