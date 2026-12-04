@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, usePage } from '@inertiajs/react';
+import StoreLogo from '@/Components/StoreLogo';
 import {
     AlertCircle,
     ArrowLeft,
@@ -994,22 +995,11 @@ export default function ChatbotWidget({ isOpen, onOpen, onClose, hideTrigger = f
                                                                     onClick={onClose}
                                                                     className="flex items-center gap-2.5 rounded-lg bg-slate-100 dark:bg-[#162240] p-2 hover:bg-slate-200 dark:hover:bg-[#1c2c52] transition"
                                                                 >
-                                                                    {store.logo_url ? (
-                                                                        <img
-                                                                            src={store.logo_url}
-                                                                            alt={store.name}
-                                                                            loading="lazy"
-                                                                            decoding="async"
-                                                                            className="h-10 w-10 shrink-0 rounded-lg object-cover bg-white"
-                                                                        />
-                                                                    ) : (
-                                                                        <span
-                                                                            aria-hidden="true"
-                                                                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#005A9D]/15 text-xs font-extrabold text-[#005A9D] dark:bg-[#60C2E6]/20 dark:text-[#60C2E6]"
-                                                                        >
-                                                                            {(store.name || 'T').slice(0, 1).toUpperCase()}
-                                                                        </span>
-                                                                    )}
+                                                                    <StoreLogo
+                                                                        store={store}
+                                                                        className="h-10 w-10 shrink-0 rounded-lg object-cover bg-white"
+                                                                        fallbackClassName="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#005A9D]/15 text-xs font-extrabold text-[#005A9D] dark:bg-[#60C2E6]/20 dark:text-[#60C2E6]"
+                                                                    />
                                                                     <div className="min-w-0 flex-1">
                                                                         <p className="truncate text-[11px] font-bold text-slate-800 dark:text-white">
                                                                             {store.name}

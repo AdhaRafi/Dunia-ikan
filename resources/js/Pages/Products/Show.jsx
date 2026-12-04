@@ -3,6 +3,7 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import AppLayout from '@/Layouts/AppLayout';
 import FavoriteButton from '@/Components/FavoriteButton';
 import ProductCard from '@/Components/ProductCard';
+import StoreLogo from '@/Components/StoreLogo';
 import StoreRatingSection from '@/Components/StoreRatingSection';
 import {
     Check,
@@ -299,17 +300,11 @@ export default function Show({ product, relatedProducts, storeRating }) {
                         {store && (
                             <div className="rounded-2xl bg-white dark:bg-[#0e1424] border border-slate-200/80 dark:border-neutral-800 p-4 flex flex-wrap items-center justify-between gap-3">
                                 <div className="flex items-center gap-3 min-w-0">
-                                    {store.logo_url ? (
-                                        <img
-                                            src={store.logo_url}
-                                            alt={store.name}
-                                            className="w-11 h-11 rounded-full object-cover border border-slate-200 dark:border-neutral-700 shrink-0"
-                                        />
-                                    ) : (
-                                        <div className="w-11 h-11 rounded-full bg-[#14335D] dark:bg-[#14335D] text-white font-bold text-sm flex items-center justify-center shrink-0">
-                                            {store.name?.charAt(0)?.toUpperCase() || 'T'}
-                                        </div>
-                                    )}
+                                    <StoreLogo
+                                        store={store}
+                                        className="w-11 h-11 rounded-full object-cover border border-slate-200 dark:border-neutral-700 bg-white shrink-0"
+                                        fallbackClassName="w-11 h-11 rounded-full bg-[#14335D] text-white font-bold text-sm flex items-center justify-center shrink-0"
+                                    />
 
                                     <div className="min-w-0">
                                         <div className="flex flex-wrap items-center gap-2">
